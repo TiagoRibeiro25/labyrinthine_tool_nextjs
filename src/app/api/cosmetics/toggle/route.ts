@@ -9,9 +9,7 @@ import {
 	getAcceptedFriendIds,
 	recordActivityEvent,
 } from "../../../../lib/social";
-import {
-	cosmeticsToggleBodySchema,
-} from "../../../../lib/validation";
+import { cosmeticsToggleBodySchema } from "../../../../lib/validation";
 
 export async function POST(req: Request) {
 	try {
@@ -33,6 +31,62 @@ export async function POST(req: Request) {
 
 		const parsed = await parseBody(req, cosmeticsToggleBodySchema);
 		if ("error" in parsed) return parsed.error;
+
+		if ("unlockIds" in parsed.data) {
+			const { unlockIds, lockIds } = parsed.data;
+			const existingRecords = unlockIds.length
+				? await db
+						.select({ cosmeticId: userCosmetics.cosmeticId })
+						.from(userCosmetics)
+						.where(eq(userCosmetics.userId, userId))
+				: [];
+			const existingSet = new Set(existingRecords.map((record) => record.cosmeticId));
+			const toInsert = unlockIds
+				.filter((id) => !existingSet.has(id))
+				.map((cosmeticId) => ({ userId, cosmeticId }));
+
+			if (toInsert.length > 0) {
+				await db.insert(userCosmetics).values(toInsert);
+				await recordActivityEvent({
+					actorUserId: userId,
+					eventType: "cosmetic_bulk_unlocked",
+					scoreValue: toInsert.length,
+					metadata: `${actor.username} unlocked ${toInsert.length} cosmetics.`,
+				});
+
+				const friendIds = await getAcceptedFriendIds(userId);
+				await createNotifications(
+					friendIds.map((friendId) => ({
+						userId: friendId,
+						actorUserId: userId,
+						type: "friend_bulk_unlock",
+						title: `${actor.username} unlocked cosmetics`,
+						message: `${toInsert.length} new items were added to their collection.`,
+						href: `/profile/${actor.username}`,
+					}))
+				);
+			}
+
+			if (lockIds.length > 0) {
+				await db
+					.delete(userCosmetics)
+					.where(
+						and(
+							eq(userCosmetics.userId, userId),
+							inArray(userCosmetics.cosmeticId, lockIds)
+						)
+					);
+			}
+
+			return NextResponse.json(
+				{
+					message: "Cosmetics updated.",
+					unlocked: toInsert.length,
+					locked: lockIds.length,
+				},
+				{ status: 200 }
+			);
+		}
 
 		// --- BULK TOGGLE LOGIC ---
 		if ("cosmeticIds" in parsed.data) {

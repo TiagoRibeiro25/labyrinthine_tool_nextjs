@@ -141,6 +141,40 @@ describe("cosmetics toggle route", () => {
 		expect(where).toHaveBeenCalledTimes(1);
 	});
 
+	it("applies mixed unlock and lock changes in one request", async () => {
+		queueSelects(
+			{ rows: [{ username: "me" }], withLimit: true },
+			{ rows: [{ cosmeticId: 1 }] }
+		);
+		const insertValues = vi.fn().mockResolvedValue(undefined);
+		mockedDb.insert.mockReturnValue({ values: insertValues });
+		const where = vi.fn().mockResolvedValue(undefined);
+		mockedDb.delete.mockReturnValue({ where });
+
+		const response = await POST(req({ unlockIds: [1, 2], lockIds: [3] }));
+		const payload = (await response.json()) as {
+			unlocked: number;
+			locked: number;
+		};
+
+		expect(response.status).toBe(200);
+		expect(payload).toEqual({ message: "Cosmetics updated.", unlocked: 1, locked: 1 });
+		expect(insertValues).toHaveBeenCalledWith([{ userId: "u1", cosmeticId: 2 }]);
+		expect(where).toHaveBeenCalledTimes(1);
+		expect(mockedRecordActivityEvent).toHaveBeenCalledTimes(1);
+		expect(mockedCreateNotifications).toHaveBeenCalledTimes(1);
+	});
+
+	it("rejects overlapping unlock and lock IDs", async () => {
+		queueSelects({ rows: [{ username: "me" }], withLimit: true });
+
+		const response = await POST(req({ unlockIds: [1], lockIds: [1] }));
+
+		expect(response.status).toBe(400);
+		expect(mockedDb.insert).not.toHaveBeenCalled();
+		expect(mockedDb.delete).not.toHaveBeenCalled();
+	});
+
 	it("single toggle locks when already unlocked", async () => {
 		queueSelects(
 			{ rows: [{ username: "me" }], withLimit: true },

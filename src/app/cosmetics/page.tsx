@@ -62,8 +62,8 @@ export default async function CosmeticsPage() {
 						</div>
 
 						<p className="text-sm text-neutral-500 max-w-sm leading-relaxed">
-							Tap any item to lock or unlock it. Use the sidebar filters to focus on
-							exactly what you need.
+							Select the items you want to lock or unlock, then apply your changes. Use
+							the sidebar filters to focus on exactly what you need.
 						</p>
 					</div>
 				</header>

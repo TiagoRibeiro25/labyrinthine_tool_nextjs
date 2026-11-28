@@ -131,6 +131,37 @@ export const cosmeticsToggleBodySchema = z.union([
 			.min(1, "At least one cosmetic ID must be provided."),
 		action: z.enum(["unlock", "lock"]),
 	}),
+	z
+		.object({
+			unlockIds: z
+				.array(
+					z
+						.number()
+						.int("Each cosmetic ID must be an integer.")
+						.nonnegative("Each cosmetic ID must be zero or greater.")
+				)
+				.refine(
+					(ids) => new Set(ids).size === ids.length,
+					"Cosmetic IDs must be unique."
+				),
+			lockIds: z
+				.array(
+					z
+						.number()
+						.int("Each cosmetic ID must be an integer.")
+						.nonnegative("Each cosmetic ID must be zero or greater.")
+				)
+				.refine(
+					(ids) => new Set(ids).size === ids.length,
+					"Cosmetic IDs must be unique."
+				),
+		})
+		.refine(
+			({ unlockIds, lockIds }) =>
+				unlockIds.length + lockIds.length > 0 &&
+				!unlockIds.some((id) => lockIds.includes(id)),
+			"Provide non-overlapping cosmetic IDs to update."
+		),
 ]);
 
 export const searchQuerySchema = z.object({

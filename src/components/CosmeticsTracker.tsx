@@ -37,109 +37,112 @@ export default function CosmeticsTracker({ initialUnlockedIds }: CosmeticsTracke
 	const [unlockedIds, setUnlockedIds] = useState<Set<number>>(
 		() => new Set(initialUnlockedIds)
 	);
+	const [draftUnlockedIds, setDraftUnlockedIds] = useState<Set<number>>(
+		() => new Set(initialUnlockedIds)
+	);
 	const [activeFilter, setActiveFilter] = useState<string>("All");
 	const [activeTypeFilter, setActiveTypeFilter] = useState<string>("All");
 	const [visibilityFilter, setVisibilityFilter] = useState<VisibilityFilter>("all");
 	const [filterSearchQuery, setFilterSearchQuery] = useState<string>("");
 	const [filterResetKey, setFilterResetKey] = useState<number>(0);
-	const [loadingIds, setLoadingIds] = useState<Set<number>>(() => new Set());
+	const [isSaving, setIsSaving] = useState(false);
 	const [sidebarOpen, setSidebarOpen] = useState<boolean>(false);
 	const [, startTransition] = useTransition();
 	const { execute } = useApi();
 	const { success, error: toastError } = useToast();
 
-	const isUnlocked = useCallback((id: number) => unlockedIds.has(id), [unlockedIds]);
-	const isLoading = useCallback((id: number) => loadingIds.has(id), [loadingIds]);
+	const isUnlocked = useCallback(
+		(id: number) => draftUnlockedIds.has(id),
+		[draftUnlockedIds]
+	);
+	const pendingIds = useMemo(() => {
+		const changed = new Set<number>();
+		for (const id of unlockedIds) {
+			if (!draftUnlockedIds.has(id)) changed.add(id);
+		}
+		for (const id of draftUnlockedIds) {
+			if (!unlockedIds.has(id)) changed.add(id);
+		}
+		return changed;
+	}, [draftUnlockedIds, unlockedIds]);
+	const isLoading = useCallback(
+		(id: number) => isSaving && pendingIds.has(id),
+		[isSaving, pendingIds]
+	);
 
 	const toggleCosmetic = useCallback(
-		async (id: number) => {
-			if (loadingIds.has(id)) return;
-
-			const isUnlocking = !unlockedIds.has(id);
-			const optimisticIds = new Set(unlockedIds);
-			if (isUnlocking) optimisticIds.add(id);
-			else optimisticIds.delete(id);
-
-			startTransition(() => {
-				setUnlockedIds(optimisticIds);
+		(id: number) => {
+			if (isSaving) return;
+			setDraftUnlockedIds((prev) => {
+				const next = new Set(prev);
+				if (next.has(id)) next.delete(id);
+				else next.add(id);
+				return next;
 			});
-			setLoadingIds((prev) => new Set(prev).add(id));
-
-			try {
-				await execute("/api/cosmetics/toggle", {
-					method: "POST",
-					body: JSON.stringify({ cosmeticId: id }),
-				});
-			} catch (error) {
-				console.error(error);
-				startTransition(() => {
-					setUnlockedIds((prev) => {
-						const reverted = new Set(prev);
-						if (isUnlocking) reverted.delete(id);
-						else reverted.add(id);
-						return reverted;
-					});
-				});
-			} finally {
-				setLoadingIds((prev) => {
-					const updated = new Set(prev);
-					updated.delete(id);
-					return updated;
-				});
-			}
 		},
-		[execute, loadingIds, unlockedIds]
+		[isSaving]
 	);
 
 	const toggleCategory = useCallback(
-		async (items: CosmeticItem[], action: "unlock" | "lock") => {
-			const itemIds = items.map((i) => i.id);
-			const originalUnlockedIds = unlockedIds;
-			const newUnlockedIds = new Set(unlockedIds);
-
-			if (action === "unlock") itemIds.forEach((id) => newUnlockedIds.add(id));
-			else itemIds.forEach((id) => newUnlockedIds.delete(id));
-
-			startTransition(() => {
-				setUnlockedIds(newUnlockedIds);
+		(items: CosmeticItem[], action: "unlock" | "lock") => {
+			if (isSaving) return;
+			setDraftUnlockedIds((prev) => {
+				const next = new Set(prev);
+				for (const item of items) {
+					if (action === "unlock") next.add(item.id);
+					else next.delete(item.id);
+				}
+				return next;
 			});
-			setLoadingIds((prev) => new Set([...prev, ...itemIds]));
-
-			try {
-				await execute("/api/cosmetics/toggle", {
-					method: "POST",
-					body: JSON.stringify({ cosmeticIds: itemIds, action }),
-				});
-
-				success(
-					action === "unlock" ? "Category unlocked" : "Category locked",
-					`${itemIds.length} cosmetic${itemIds.length === 1 ? "" : "s"} updated.`
-				);
-			} catch (error) {
-				console.error(error);
-				startTransition(() => {
-					setUnlockedIds(originalUnlockedIds);
-				});
-
-				const message =
-					error instanceof Error ? error.message : "Failed to update this category.";
-				toastError("Bulk update failed", message);
-			} finally {
-				setLoadingIds((prev) => {
-					const updated = new Set(prev);
-					itemIds.forEach((id) => updated.delete(id));
-					return updated;
-				});
-			}
 		},
-		[execute, success, toastError, unlockedIds]
+		[isSaving]
 	);
+
+	const cancelChanges = useCallback(() => {
+		setDraftUnlockedIds(new Set(unlockedIds));
+	}, [unlockedIds]);
+
+	const applyChanges = useCallback(async () => {
+		if (isSaving || pendingIds.size === 0) return;
+		const unlockIds = [...pendingIds].filter((id) => draftUnlockedIds.has(id));
+		const lockIds = [...pendingIds].filter((id) => !draftUnlockedIds.has(id));
+		setIsSaving(true);
+
+		try {
+			await execute("/api/cosmetics/toggle", {
+				method: "POST",
+				body: JSON.stringify({ unlockIds, lockIds }),
+			});
+			startTransition(() => {
+				setUnlockedIds(new Set(draftUnlockedIds));
+			});
+			success(
+				"Changes applied",
+				`${pendingIds.size} cosmetic${pendingIds.size === 1 ? "" : "s"} updated.`
+			);
+		} catch (error) {
+			console.error(error);
+			const message =
+				error instanceof Error ? error.message : "Failed to apply cosmetic changes.";
+			toastError("Changes not applied", message);
+		} finally {
+			setIsSaving(false);
+		}
+	}, [
+		draftUnlockedIds,
+		execute,
+		isSaving,
+		pendingIds,
+		startTransition,
+		success,
+		toastError,
+	]);
 
 	const categoryAnalytics = useMemo(() => {
 		return Object.entries(categories)
 			.map(([categoryName, items]) => {
 				const total = items.length;
-				const unlocked = items.filter((item) => unlockedIds.has(item.id)).length;
+				const unlocked = items.filter((item) => draftUnlockedIds.has(item.id)).length;
 				const missing = total - unlocked;
 				const percentage = total > 0 ? Math.round((unlocked / total) * 100) : 0;
 
@@ -149,7 +152,7 @@ export default function CosmeticsTracker({ initialUnlockedIds }: CosmeticsTracke
 				if (b.percentage !== a.percentage) return b.percentage - a.percentage;
 				return b.unlocked - a.unlocked;
 			});
-	}, [unlockedIds]);
+	}, [draftUnlockedIds]);
 
 	const categoryPercentageByName = useMemo(() => {
 		const map = new Map<string, number>();
@@ -159,7 +162,7 @@ export default function CosmeticsTracker({ initialUnlockedIds }: CosmeticsTracke
 		return map;
 	}, [categoryAnalytics]);
 
-	const totalUnlocked = unlockedIds.size;
+	const totalUnlocked = draftUnlockedIds.size;
 	const totalMissing = totalCosmetics - totalUnlocked;
 	const overallCompletion = totalCosmetics
 		? Math.round((totalUnlocked / totalCosmetics) * 100)
@@ -179,7 +182,7 @@ export default function CosmeticsTracker({ initialUnlockedIds }: CosmeticsTracke
 					const matchesSearch =
 						normalizedSearchQuery.length === 0 ||
 						item.name.toLowerCase().includes(normalizedSearchQuery);
-					const itemUnlocked = unlockedIds.has(item.id);
+					const itemUnlocked = draftUnlockedIds.has(item.id);
 					const matchesVisibility =
 						visibilityFilter === "all" ||
 						(visibilityFilter === "unlocked" ? itemUnlocked : !itemUnlocked);
@@ -190,7 +193,7 @@ export default function CosmeticsTracker({ initialUnlockedIds }: CosmeticsTracke
 				if (filteredItems.length === 0) return null;
 
 				const categoryUnlockedCount = filteredItems.filter((item) =>
-					unlockedIds.has(item.id)
+					draftUnlockedIds.has(item.id)
 				).length;
 
 				return { categoryName, filteredItems, categoryUnlockedCount };
@@ -200,7 +203,7 @@ export default function CosmeticsTracker({ initialUnlockedIds }: CosmeticsTracke
 		activeFilter,
 		activeTypeFilter,
 		normalizedSearchQuery,
-		unlockedIds,
+		draftUnlockedIds,
 		visibilityFilter,
 	]);
 
@@ -261,7 +264,10 @@ export default function CosmeticsTracker({ initialUnlockedIds }: CosmeticsTracke
 	const layoutMinHeight = { minHeight: "calc(100vh - 180px)" } satisfies CSSProperties;
 
 	return (
-		<div className="w-full flex flex-col" style={layoutMinHeight}>
+		<div
+			className={`w-full flex flex-col ${pendingIds.size > 0 ? "pb-24" : ""}`}
+			style={layoutMinHeight}
+		>
 			<div className="lg:hidden mb-4 flex items-center justify-between gap-3">
 				<button
 					type="button"
@@ -417,6 +423,35 @@ export default function CosmeticsTracker({ initialUnlockedIds }: CosmeticsTracke
 					)}
 				</div>
 			</div>
+			{pendingIds.size > 0 && (
+				<div className="fixed bottom-4 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-6xl -translate-x-1/2 flex-wrap items-center justify-between gap-3 rounded-2xl border border-teal-500/30 bg-neutral-950/95 p-3 shadow-[0_12px_40px_rgba(0,0,0,0.55)] backdrop-blur sm:px-5">
+					<p className="text-xs font-semibold text-neutral-300">
+						<span className="text-teal-200">{pendingIds.size}</span> unsaved change
+						{pendingIds.size === 1 ? "" : "s"}
+					</p>
+					<div className="flex items-center gap-2">
+						<button
+							type="button"
+							onClick={cancelChanges}
+							disabled={isSaving}
+							className="rounded-lg border border-neutral-700 bg-neutral-900 px-4 py-2 text-[10px] uppercase tracking-[0.14em] font-bold text-neutral-300 hover:border-neutral-500 hover:text-neutral-100 disabled:opacity-50 transition-colors"
+						>
+							Cancel
+						</button>
+						<button
+							type="button"
+							onClick={applyChanges}
+							disabled={isSaving}
+							className="inline-flex items-center gap-2 rounded-lg border border-teal-400/40 bg-teal-500/15 px-4 py-2 text-[10px] uppercase tracking-[0.14em] font-bold text-teal-100 hover:bg-teal-500/25 disabled:opacity-50 transition-colors"
+						>
+							{isSaving && (
+								<span className="h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent" />
+							)}
+							Apply changes
+						</button>
+					</div>
+				</div>
+			)}
 		</div>
 	);
 }
