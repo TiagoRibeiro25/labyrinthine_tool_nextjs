@@ -16,7 +16,9 @@ import { categories } from "../lib/cosmetics";
 import type { CosmeticItem } from "../lib/cosmetics";
 import { useApi } from "../hooks/useApi";
 import { useToast } from "../hooks/useToast";
-import CosmeticCategorySection from "./cosmetics/CosmeticCategorySection";
+import CosmeticCategorySection, {
+	cosmeticCardGridClassName,
+} from "./cosmetics/CosmeticCategorySection";
 import WardrobeSidebar from "./cosmetics/WardrobeSidebar";
 
 interface CosmeticsTrackerProps {
@@ -472,6 +474,9 @@ interface VirtualRowProps {
 	dataIndex: number;
 	measureRef: (el: Element | null) => void;
 	catPercentage: number;
+	categoryStart: number;
+	gridColumnCount: number;
+	estimatedRowSize: number;
 	isUnlocked: (id: number) => boolean;
 	isLoading: (id: number) => boolean;
 	onToggle: (id: number) => void;
@@ -485,6 +490,9 @@ const VirtualRow = memo(function VirtualRow({
 	dataIndex,
 	measureRef,
 	catPercentage,
+	categoryStart,
+	gridColumnCount,
+	estimatedRowSize,
 	isUnlocked,
 	isLoading,
 	onToggle,
@@ -508,6 +516,9 @@ const VirtualRow = memo(function VirtualRow({
 				filteredItems={category.filteredItems}
 				categoryUnlockedCount={category.categoryUnlockedCount}
 				catPercentage={catPercentage}
+				categoryStart={categoryStart}
+				gridColumnCount={gridColumnCount}
+				estimatedRowSize={estimatedRowSize}
 				isUnlocked={isUnlocked}
 				isLoading={isLoading}
 				onToggle={onToggle}
@@ -615,14 +626,11 @@ function VirtualizedCategoryList({
 
 	const virtualRows = rowVirtualizer.getVirtualItems();
 	const totalSize = rowVirtualizer.getTotalSize();
-	const rowClassName =
-		"grid w-full grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-2.5 sm:gap-3";
-
 	return (
 		<div ref={containerRef} className="relative contain-paint will-change-transform">
 			<div
 				ref={gridProbeRef}
-				className={rowClassName}
+				className={cosmeticCardGridClassName}
 				style={{
 					position: "absolute",
 					inset: 0,
@@ -648,6 +656,9 @@ function VirtualizedCategoryList({
 							dataIndex={virtualRow.index}
 							measureRef={rowVirtualizer.measureElement}
 							catPercentage={categoryPercentageByName.get(category.categoryName) ?? 0}
+							categoryStart={virtualRow.start}
+							gridColumnCount={columnCount}
+							estimatedRowSize={estimateRowSize}
 							isUnlocked={isUnlocked}
 							isLoading={isLoading}
 							onToggle={onToggle}

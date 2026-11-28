@@ -1,15 +1,22 @@
 "use client";
 
-import { memo, useCallback } from "react";
+import { memo, useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { FaCheck } from "react-icons/fa6";
 import type { CosmeticItem } from "../../lib/cosmetics";
 import CosmeticCard from "./CosmeticCard";
+
+export const cosmeticCardGridClassName =
+	"grid w-full grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-2.5 sm:gap-3";
 
 interface CosmeticCategorySectionProps {
 	categoryName: string;
 	filteredItems: CosmeticItem[];
 	categoryUnlockedCount: number;
 	catPercentage: number;
+	categoryStart: number;
+	gridColumnCount: number;
+	estimatedRowSize: number;
 	isUnlocked: (id: number) => boolean;
 	isLoading: (id: number) => boolean;
 	onToggle: (id: number) => void;
@@ -21,6 +28,9 @@ function CosmeticCategorySectionComponent({
 	filteredItems,
 	categoryUnlockedCount,
 	catPercentage,
+	categoryStart,
+	gridColumnCount,
+	estimatedRowSize,
 	isUnlocked,
 	isLoading,
 	onToggle,
@@ -34,6 +44,43 @@ function CosmeticCategorySectionComponent({
 		() => onToggleCategory(filteredItems, "lock"),
 		[filteredItems, onToggleCategory]
 	);
+
+	const gridRef = useRef<HTMLDivElement | null>(null);
+	const [scrollMargin, setScrollMargin] = useState(0);
+	const rowCount = Math.ceil(filteredItems.length / gridColumnCount);
+
+	useLayoutEffect(() => {
+		const element = gridRef.current;
+		if (!element || typeof window === "undefined") return;
+
+		const updateScrollMargin = () => {
+			const next = element.getBoundingClientRect().top + window.scrollY;
+			setScrollMargin((previous) => (previous === next ? previous : next));
+		};
+
+		updateScrollMargin();
+		if (typeof ResizeObserver === "undefined") {
+			window.addEventListener("resize", updateScrollMargin);
+			return () => window.removeEventListener("resize", updateScrollMargin);
+		}
+
+		const observer = new ResizeObserver(updateScrollMargin);
+		observer.observe(element);
+		window.addEventListener("resize", updateScrollMargin);
+		return () => {
+			observer.disconnect();
+			window.removeEventListener("resize", updateScrollMargin);
+		};
+	}, [categoryStart, filteredItems.length, gridColumnCount]);
+
+	const rowVirtualizer = useWindowVirtualizer({
+		count: rowCount,
+		estimateSize: () => estimatedRowSize,
+		overscan: 3,
+		scrollMargin,
+	});
+	const virtualRows = rowVirtualizer.getVirtualItems();
+	const gridHeight = rowVirtualizer.getTotalSize();
 
 	return (
 		<section className="rounded-2xl border border-neutral-800/70 bg-neutral-950/50 overflow-hidden shadow-[0_8px_32px_rgba(0,0,0,0.3)]">
@@ -81,16 +128,38 @@ function CosmeticCategorySectionComponent({
 			</div>
 
 			<div className="p-3 sm:p-4">
-				<div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-2.5 sm:gap-3">
-					{filteredItems.map((item) => (
-						<CosmeticCard
-							key={item.id}
-							item={item}
-							isUnlocked={isUnlocked(item.id)}
-							isLoading={isLoading(item.id)}
-							onToggle={onToggle}
-						/>
-					))}
+				<div ref={gridRef} style={{ height: gridHeight, position: "relative" }}>
+					{virtualRows.map((virtualRow) => {
+						const rowStart = virtualRow.index * gridColumnCount;
+						const rowItems = filteredItems.slice(rowStart, rowStart + gridColumnCount);
+						const rowGap = virtualRow.index === rowCount - 1 ? "" : "pb-2.5 sm:pb-3";
+
+						return (
+							<div
+								key={virtualRow.key}
+								data-index={virtualRow.index}
+								ref={rowVirtualizer.measureElement}
+								className={`${cosmeticCardGridClassName} ${rowGap}`}
+								style={{
+									position: "absolute",
+									top: 0,
+									left: 0,
+									width: "100%",
+									transform: `translateY(${virtualRow.start - scrollMargin}px)`,
+								}}
+							>
+								{rowItems.map((item) => (
+									<CosmeticCard
+										key={item.id}
+										item={item}
+										isUnlocked={isUnlocked(item.id)}
+										isLoading={isLoading(item.id)}
+										onToggle={onToggle}
+									/>
+								))}
+							</div>
+						);
+					})}
 				</div>
 			</div>
 		</section>
