@@ -34,7 +34,7 @@ npm install
 
 ### 2. Set up the Environment Variables
 
-Create a `.env.local` file in the root directory of the project and add the necessary environment variables. You can use the following as a template:
+Create a `.env` file in the root directory of the project and add the necessary environment variables. You can use the following as a template:
 
 ```env
 NODE_ENV=development
@@ -75,18 +75,13 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the application running.
 
-## 📁 Project Structure
-
-- `/src/app` - Next.js App Router pages and layouts
-- `/src/app/api` - API route handlers
-- `/src/components` - Reusable React components
-- `/src/db` - Database configuration, schema, and Drizzle setup
-- `/src/lib` - Utility functions and shared logic
-- `/src/data` - Data fetching layers or static data files
-
 ## 📜 Scripts
 
 - `npm run dev`: Starts the development server.
 - `npm run build`: Builds the app for production.
 - `npm run start`: Runs the built production application.
 - `npm run lint`: Runs ESLint to catch coding errors.
+- `npm run test`: Runs the test suite (if tests are set up).
+- `npm run test:watch`: Runs the test suite in watch mode (if tests are set up).
+- `npm run test:coverage`: Generates a test coverage report (if tests are set up).
+- `npm run prettier`: Formats the codebase using Prettier.
