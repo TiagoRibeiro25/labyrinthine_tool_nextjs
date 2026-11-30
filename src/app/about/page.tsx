@@ -1,12 +1,20 @@
 import { LABYRINTHINE_STEAM_STORE_URL } from "@/constants/steam";
 import ContactDeveloperInfo from "@/components/ContactDeveloperInfo";
 import Link from "next/link";
+import { FaArrowLeft } from "react-icons/fa6";
 import { LABYRINTHINE_TOOL_GITHUB_URL } from "@/constants/github";
 
 export default function About() {
 	return (
 		<main className="text-neutral-200 flex flex-col items-center py-5 sm:py-10 px-2 sm:px-5 selection:bg-cyan-400/20 selection:text-cyan-100 overflow-x-hidden">
 			<div className="mx-auto w-full max-w-6xl rounded-3xl border border-neutral-800/80 bg-[linear-gradient(145deg,rgba(8,11,13,0.95),rgba(20,27,25,0.9))] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.45)] sm:p-8 lg:p-10">
+				<Link
+					href="/"
+					className="mb-6 inline-flex items-center gap-2 rounded-full border border-neutral-700 px-4 py-2 text-sm font-semibold text-neutral-300 transition-colors hover:border-neutral-500 hover:text-white"
+				>
+					<FaArrowLeft className="h-3.5 w-3.5" />
+					Back to home
+				</Link>
 				<h1 className="text-center text-4xl font-bold uppercase leading-[0.95]">
 					About Labyrinthine Tool
 				</h1>
