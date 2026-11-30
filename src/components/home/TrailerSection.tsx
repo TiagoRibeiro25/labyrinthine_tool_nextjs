@@ -3,7 +3,7 @@ import {
 	LABYRINTHINE_STEAM_STORE_URL,
 } from "@/constants/steam";
 import Link from "next/link";
-import { FaArrowUpRightFromSquare, FaFilm, FaPlay, FaSteam } from "react-icons/fa6";
+import { FaArrowUpRightFromSquare, FaFilm, FaSteam } from "react-icons/fa6";
 import PlayerCount from "../PlayerCount";
 
 const TRAILER_SRC =

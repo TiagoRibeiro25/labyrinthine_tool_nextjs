@@ -31,6 +31,7 @@ const exploreLinks = (isAuthenticated: boolean) => [
 	{ label: "Puzzles", href: "/puzzles" },
 	{ label: "Leaderboard", href: "/leaderboard" },
 	{ label: "Search Players", href: "/search" },
+	{ label: "About", href: "/about" },
 ];
 
 const communityLinks = [

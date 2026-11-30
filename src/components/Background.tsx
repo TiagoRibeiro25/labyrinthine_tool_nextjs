@@ -9,6 +9,7 @@ const Background: FC<PropsWithChildren> = ({ children }) => {
 	let backgroundImage;
 	switch (pathname) {
 		case "/":
+		case "/about":
 			backgroundImage = "/images/Chapter_1_Entrance.webp";
 			break;
 		case "/login":
