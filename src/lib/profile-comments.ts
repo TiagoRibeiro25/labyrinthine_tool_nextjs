@@ -1,7 +1,7 @@
 import { and, eq, or } from "drizzle-orm";
-import { PROFILE_COMMENT_BANNED_PHRASES } from "../constants/profile-comments";
+import filter from 'leo-profanity';
 import { db } from "../db";
-import { friendRequests, userBlocks, users } from "../db/schema";
+import { friendRequests, userBlocks } from "../db/schema";
 
 export type ProfileCommentVisibility = "everyone" | "friends_only" | "no_one";
 
@@ -27,7 +27,7 @@ export function normalizeCommentContent(content: string): string {
 
 export function containsDisallowedCommentText(content: string): boolean {
 	const normalized = content.toLowerCase();
-	return PROFILE_COMMENT_BANNED_PHRASES.some((phrase) => normalized.includes(phrase));
+	return filter.check(normalized)
 }
 
 async function areUsersFriends(
@@ -109,5 +109,3 @@ export async function canUserCommentOnProfile(
 
 	return true;
 }
-
-
