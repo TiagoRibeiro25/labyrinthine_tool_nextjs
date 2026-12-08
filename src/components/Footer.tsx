@@ -59,7 +59,7 @@ export default function Footer({ isAuthenticated = false }: FooterProps) {
 	const year = new Date().getFullYear();
 
 	return (
-		<footer className="relative z-10 w-full px-4 sm:px-6 pb-8 sm:pb-12 pt-4 sm:pt-8">
+		<footer className="relative w-full px-4 sm:px-6 pb-8 sm:pb-12 pt-4 sm:pt-8">
 			<div className="mx-auto w-full max-w-6xl">
 				<div className="relative overflow-hidden rounded-3xl border border-neutral-800/40 bg-black/20 shadow-[0_12px_48px_rgba(0,0,0,0.18)] backdrop-blur-sm">
 					<div
