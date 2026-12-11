@@ -7,6 +7,10 @@ export interface FriendUser {
 	discordAvatarUrl: string | null;
 	useDiscordAvatar: boolean;
 	isAdministrator: boolean;
+	bio: string | null;
+	discordUsername: string | null;
+	steamUsername: string | null;
+	steamProfileUrl: string | null;
 }
 
 export const FRIEND_USER_COLUMNS = {
@@ -18,4 +22,8 @@ export const FRIEND_USER_COLUMNS = {
 	discordAvatarUrl: true,
 	useDiscordAvatar: true,
 	isAdministrator: true,
+	bio: true,
+	discordUsername: true,
+	steamUsername: true,
+	steamProfileUrl: true,
 } as const;
