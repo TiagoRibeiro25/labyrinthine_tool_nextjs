@@ -60,6 +60,7 @@ export default function HeroSection({ isAuthenticated }: HeroSectionProps) {
 						<div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
 							<Link
 								href={isAuthenticated ? "/dashboard" : "/login"}
+								prefetch={true}
 								className="group inline-flex w-full sm:w-auto items-center justify-center gap-3 rounded-full border border-neutral-700 bg-neutral-900 px-7 py-3.5 text-sm sm:text-base font-bold uppercase tracking-[0.14em] text-neutral-100 transition-all duration-300 hover:-translate-y-1 hover:border-neutral-400 hover:bg-neutral-800 hover:shadow-[0_0_30px_rgba(255,255,255,0.1)]"
 							>
 								{isAuthenticated ? (

@@ -220,6 +220,7 @@ export default async function DashboardPage() {
 								<Link
 									key={item.href}
 									href={item.href}
+									prefetch={true}
 									className="group flex items-center gap-4 rounded-2xl border border-neutral-800 bg-neutral-900/45 p-4 transition-colors hover:border-neutral-600 hover:bg-neutral-800/70"
 								>
 									<span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-neutral-700 bg-neutral-950/60 text-neutral-200 transition-colors group-hover:text-emerald-300">
