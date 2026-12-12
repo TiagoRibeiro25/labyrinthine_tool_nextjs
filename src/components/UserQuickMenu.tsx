@@ -1,12 +1,12 @@
 "use client";
 
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import { useRef } from "react";
 import { FaArrowRightFromBracket, FaShirt, FaUser, FaUserGroup } from "react-icons/fa6";
 import { useDisclosure } from "../hooks/useDisclosure";
 import { useOnClickOutside } from "../hooks/useOnClickOutside";
 import LogoutConfirmModal from "./LogoutConfirmModal";
+import Link from "next/link";
 
 interface UserQuickMenuProps {
 	username: string;
@@ -35,17 +35,11 @@ const MENU_ITEMS = [
 ] as const;
 
 export default function UserQuickMenu({ username, avatarUrl }: UserQuickMenuProps) {
-	const router = useRouter();
 	const menuRef = useRef<HTMLDivElement>(null);
 	const { isOpen, toggle, close } = useDisclosure();
 	const { isOpen: isLogoutOpen, open: openLogout, close: closeLogout } = useDisclosure();
 
 	useOnClickOutside(menuRef, close);
-
-	const handleNavigate = (href: string) => {
-		close();
-		router.push(href);
-	};
 
 	return (
 		<>
@@ -87,16 +81,19 @@ export default function UserQuickMenu({ username, avatarUrl }: UserQuickMenuProp
 							const href = item.getHref(username);
 
 							return (
-								<button
+								<Link
 									key={item.id}
-									type="button"
+									href={href}
+									onClick={() => {
+										close();
+									}}
+									prefetch={true}
 									role="menuitem"
-									onClick={() => handleNavigate(href)}
 									className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm font-semibold text-neutral-300 transition-colors hover:bg-neutral-900 hover:text-neutral-100 cursor-pointer"
 								>
-									<Icon className="h-3.5 w-3.5 shrink-0 text-neutral-500" />
+									<Icon className="h3.5 w.35 shrink-0 text-neutral-500" />
 									{item.label}
-								</button>
+								</Link>
 							);
 						})}
 
