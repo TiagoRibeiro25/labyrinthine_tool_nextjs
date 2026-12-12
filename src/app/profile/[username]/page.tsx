@@ -336,6 +336,7 @@ export default async function ProfilePage({ params }: ProfilePageProps) {
 								<div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
 									<Link
 										href={`/profile/${targetUser.username}/owned`}
+										prefetch={true}
 										className="rounded-xl border border-neutral-700 bg-neutral-900/65 px-4 py-3 hover:border-emerald-500/60 hover:bg-neutral-800/70 transition-colors group"
 									>
 										<p className="text-sm font-bold uppercase tracking-[0.13em] text-neutral-100">
@@ -350,6 +351,7 @@ export default async function ProfilePage({ params }: ProfilePageProps) {
 									</Link>
 									<Link
 										href={`/profile/${targetUser.username}/missing`}
+										prefetch={true}
 										className="rounded-xl border border-neutral-700 bg-neutral-900/65 px-4 py-3 hover:border-cyan-500/60 hover:bg-neutral-800/70 transition-colors group"
 									>
 										<p className="text-sm font-bold uppercase tracking-[0.13em] text-neutral-100">
