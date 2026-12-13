@@ -181,35 +181,55 @@ export default function EditProfileModal({
 	};
 
 	const modalContent = (
-		<div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center px-3 py-4 sm:px-6 sm:py-8 bg-black/80 backdrop-blur-sm overflow-y-auto">
+		<div className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-black/80 p-0 backdrop-blur-md sm:p-5 lg:p-8">
 			<div
 				ref={modalRef}
-				className="w-full max-w-3xl max-h-[calc(100vh-2rem)] sm:max-h-[90vh] bg-neutral-950 border border-neutral-800 border-t-4 border-t-neutral-600 p-5 sm:p-8 shadow-2xl relative overflow-hidden my-auto"
+				role="dialog"
+				aria-modal="true"
+				aria-labelledby="edit-profile-title"
+				className="relative flex h-full max-h-[100dvh] w-full max-w-5xl flex-col overflow-hidden border border-neutral-700/70 bg-neutral-950 text-neutral-100 shadow-[0_24px_100px_rgba(0,0,0,0.75)] sm:h-auto sm:max-h-[min(90dvh,900px)] sm:rounded-2xl"
 			>
-				<button
-					onClick={onClose}
-					className="absolute top-4 right-4 text-neutral-500 hover:text-neutral-300 transition-colors cursor-pointer"
-					disabled={loading}
-				>
-					<FaXmark className="w-6 h-6" />
-				</button>
-
-				<h2 className="text-2xl font-black tracking-tighter text-transparent bg-clip-text bg-linear-to-b from-neutral-100 to-neutral-500 uppercase mb-6">
-					Edit Profile
-				</h2>
-
-				{error && (
-					<div className="mb-6 p-3 bg-red-950/50 border border-red-900 text-red-200 text-sm font-medium text-center rounded-sm">
-						{error}
+				<header className="relative flex shrink-0 items-center justify-between gap-4 border-b border-neutral-800 bg-neutral-900/70 px-4 py-4 sm:px-7 sm:py-5">
+					<div className="min-w-0">
+						<p className="mb-1 text-[10px] font-bold uppercase tracking-[0.24em] text-emerald-400">
+							Survivor settings
+						</p>
+						<h2
+							id="edit-profile-title"
+							className="text-xl font-black uppercase tracking-tight text-neutral-100 sm:text-2xl"
+						>
+							Edit Profile
+						</h2>
+						<p className="mt-1 hidden text-sm text-neutral-400 sm:block">
+							Make your profile your own.
+						</p>
 					</div>
-				)}
+					<button
+						type="button"
+						onClick={onClose}
+						aria-label="Close edit profile"
+						className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-neutral-700 bg-neutral-900 text-neutral-400 transition hover:border-neutral-500 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 disabled:opacity-50"
+						disabled={loading || deletingAccount}
+					>
+						<FaXmark className="h-5 w-5" />
+					</button>
+				</header>
 
 				<form
 					onSubmit={handleSubmit}
-					className="space-y-5 overflow-y-auto max-h-[calc(100vh-11rem)] sm:max-h-[calc(90vh-9rem)] pr-2 sm:pr-3"
+					className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain px-4 py-5 sm:px-7 sm:py-6"
 				>
-					<div className="space-y-2">
-						<label className="block text-xs font-bold text-neutral-400 uppercase tracking-widest">
+					{error && (
+						<div
+							role="alert"
+							className="mb-5 rounded-xl border border-red-500/30 bg-red-950/40 p-3 text-sm font-medium text-red-200"
+						>
+							{error}
+						</div>
+					)}
+
+					<div className="space-y-2 rounded-2xl border border-neutral-800 bg-neutral-900/35 p-4 sm:p-5">
+						<label className="block text-[11px] font-bold uppercase tracking-[0.16em] text-neutral-300">
 							Bio
 						</label>
 						<textarea
@@ -218,240 +238,259 @@ export default function EditProfileModal({
 							onChange={(e) => setBio(e.target.value)}
 							maxLength={280}
 							rows={4}
-							className="w-full resize-none bg-neutral-900/50 border border-neutral-800 text-neutral-100 px-4 py-3 rounded-sm focus:outline-none focus:border-neutral-500 focus:bg-neutral-900 transition-all placeholder:text-neutral-700"
+							className="w-full resize-y rounded-xl border border-neutral-700 bg-black/30 px-4 py-3 text-neutral-100 placeholder:text-neutral-600 transition focus:border-emerald-500/70 focus:bg-black/50 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
 						/>
-						<p className="text-[10px] text-neutral-500 font-bold tracking-widest uppercase text-right">
-							{bio.length}/280
+						<p className="text-right text-xs tabular-nums text-neutral-500">
+							{bio.length}/280 characters
 						</p>
 					</div>
 
-					<div className="space-y-2">
-						<label className="block text-xs font-bold text-neutral-400 uppercase tracking-widest">
-							Discord
-						</label>
-						<div className="w-full bg-neutral-900/50 border border-neutral-800 text-neutral-100 px-4 py-3 rounded-sm">
-							<p className="text-sm text-neutral-300">
-								{initialData.discordUsername
-									? `Linked as ${initialData.discordUsername}`
-									: "No Discord account linked yet."}
-							</p>
-							<p className="mt-1 text-xs text-neutral-500">
-								Connect with Discord to sync your username and avatar automatically.
-							</p>
-							<label className="mt-3 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-neutral-400">
-								<input
-									type="checkbox"
-									checked={useDiscordAvatar}
-									onChange={(event) => {
-										const checked = event.target.checked;
-										setUseDiscordAvatar(checked);
-										if (checked) {
-											setUseSteamAvatar(false);
-										}
-									}}
-									disabled={
-										loading || (!initialData.discordAvatarUrl && !useDiscordAvatar)
-									}
-									className="h-4 w-4 accent-neutral-200"
-								/>
-								Use Discord avatar
+					<div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+						<div className="space-y-2">
+							<label className="block text-[11px] font-bold uppercase tracking-[0.16em] text-neutral-300">
+								Discord
 							</label>
-							{!initialData.discordAvatarUrl && (
-								<p className="mt-1 text-[10px] text-neutral-600 uppercase tracking-widest">
-									Link Discord with an avatar to enable this option.
+							<div className="flex h-full flex-col rounded-2xl border border-neutral-800 bg-neutral-900/35 p-4 text-neutral-100 sm:p-5">
+								<p className="text-sm text-neutral-300">
+									{initialData.discordUsername
+										? `Linked as ${initialData.discordUsername}`
+										: "No Discord account linked yet."}
 								</p>
-							)}
-							<button
-								type="button"
-								onClick={handleConnectDiscord}
-								disabled={loading}
-								className="mt-3 px-4 py-2 rounded-sm bg-neutral-800 text-neutral-100 font-bold text-xs uppercase tracking-widest border border-neutral-600 hover:bg-neutral-700 hover:border-neutral-400 transition-all duration-300 disabled:opacity-50 cursor-pointer"
-							>
-								{initialData.discordUsername ? "Reconnect Discord" : "Connect Discord"}
-							</button>
-						</div>
-					</div>
-
-					<div className="space-y-2">
-						<label className="block text-xs font-bold text-neutral-400 uppercase tracking-widest">
-							Steam
-						</label>
-						<div className="w-full bg-neutral-900/50 border border-neutral-800 text-neutral-100 px-4 py-3 rounded-sm">
-							<p className="text-sm text-neutral-300">
-								{initialData.steamUsername
-									? `Linked as ${initialData.steamUsername}`
-									: "No Steam account linked yet."}
-							</p>
-							<p className="mt-1 text-xs text-neutral-500">
-								Connect with Steam to sync your profile name and avatar automatically.
-							</p>
-							{initialData.steamProfileUrl && (
-								<a
-									href={initialData.steamProfileUrl}
-									target="_blank"
-									rel="noopener noreferrer"
-									className="mt-1 inline-block text-xs text-neutral-400 hover:text-neutral-200 underline underline-offset-2"
+								<p className="mt-1 text-xs text-neutral-500">
+									Connect with Discord to sync your username and avatar automatically.
+								</p>
+								<label className="mt-3 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-neutral-400">
+									<input
+										type="checkbox"
+										checked={useDiscordAvatar}
+										onChange={(event) => {
+											const checked = event.target.checked;
+											setUseDiscordAvatar(checked);
+											if (checked) {
+												setUseSteamAvatar(false);
+											}
+										}}
+										disabled={
+											loading || (!initialData.discordAvatarUrl && !useDiscordAvatar)
+										}
+										className="h-4 w-4 accent-neutral-200"
+									/>
+									Use Discord avatar
+								</label>
+								{!initialData.discordAvatarUrl && (
+									<p className="mt-1 text-[10px] text-neutral-600 uppercase tracking-widest">
+										Link Discord with an avatar to enable this option.
+									</p>
+								)}
+								<button
+									type="button"
+									onClick={handleConnectDiscord}
+									disabled={loading}
+									className="mt-4 min-h-11 w-full rounded-xl border border-neutral-700 bg-neutral-800 px-4 py-2 text-xs font-bold uppercase tracking-widest text-neutral-100 transition hover:border-neutral-500 hover:bg-neutral-700 disabled:opacity-50 sm:w-auto cursor-pointer"
 								>
-									View linked Steam profile
-								</a>
-							)}
-							<p className="mt-1 text-[10px] text-neutral-600 uppercase tracking-widest">
-								Steam profile URL is synced automatically when you connect Steam.
-							</p>
-							<label className="mt-3 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-neutral-400">
-								<input
-									type="checkbox"
-									checked={useSteamAvatar}
-									onChange={(event) => {
-										const checked = event.target.checked;
-										setUseSteamAvatar(checked);
-										if (checked) {
-											setUseDiscordAvatar(false);
-										}
-									}}
-									disabled={loading || (!initialData.steamAvatarUrl && !useSteamAvatar)}
-									className="h-4 w-4 accent-neutral-200"
-								/>
-								Use Steam avatar
+									{initialData.discordUsername ? "Reconnect Discord" : "Connect Discord"}
+								</button>
+							</div>
+						</div>
+
+						<div className="space-y-2">
+							<label className="block text-[11px] font-bold uppercase tracking-[0.16em] text-neutral-300">
+								Steam
 							</label>
-							{!initialData.steamAvatarUrl && (
-								<p className="mt-1 text-[10px] text-neutral-600 uppercase tracking-widest">
-									Link Steam with an avatar to enable this option.
+							<div className="flex h-full flex-col rounded-2xl border border-neutral-800 bg-neutral-900/35 p-4 text-neutral-100 sm:p-5">
+								<p className="text-sm text-neutral-300">
+									{initialData.steamUsername
+										? `Linked as ${initialData.steamUsername}`
+										: "No Steam account linked yet."}
 								</p>
-							)}
-							<button
-								type="button"
-								onClick={handleConnectSteam}
-								disabled={loading}
-								className="mt-3 px-4 py-2 rounded-sm bg-neutral-800 text-neutral-100 font-bold text-xs uppercase tracking-widest border border-neutral-600 hover:bg-neutral-700 hover:border-neutral-400 transition-all duration-300 disabled:opacity-50 cursor-pointer"
-							>
-								{initialData.steamUsername ? "Reconnect Steam" : "Connect Steam"}
-							</button>
+								<p className="mt-1 text-xs text-neutral-500">
+									Connect with Steam to sync your profile name and avatar automatically.
+								</p>
+								{initialData.steamProfileUrl && (
+									<a
+										href={initialData.steamProfileUrl}
+										target="_blank"
+										rel="noopener noreferrer"
+										className="mt-1 inline-block text-xs text-neutral-400 hover:text-neutral-200 underline underline-offset-2"
+									>
+										View linked Steam profile
+									</a>
+								)}
+								<p className="mt-1 text-[10px] text-neutral-600 uppercase tracking-widest">
+									Steam profile URL is synced automatically when you connect Steam.
+								</p>
+								<label className="mt-3 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-neutral-400">
+									<input
+										type="checkbox"
+										checked={useSteamAvatar}
+										onChange={(event) => {
+											const checked = event.target.checked;
+											setUseSteamAvatar(checked);
+											if (checked) {
+												setUseDiscordAvatar(false);
+											}
+										}}
+										disabled={loading || (!initialData.steamAvatarUrl && !useSteamAvatar)}
+										className="h-4 w-4 accent-neutral-200"
+									/>
+									Use Steam avatar
+								</label>
+								{!initialData.steamAvatarUrl && (
+									<p className="mt-1 text-[10px] text-neutral-600 uppercase tracking-widest">
+										Link Steam with an avatar to enable this option.
+									</p>
+								)}
+								<button
+									type="button"
+									onClick={handleConnectSteam}
+									disabled={loading}
+									className="mt-4 min-h-11 w-full rounded-xl border border-neutral-700 bg-neutral-800 px-4 py-2 text-xs font-bold uppercase tracking-widest text-neutral-100 transition hover:border-neutral-500 hover:bg-neutral-700 disabled:opacity-50 sm:w-auto cursor-pointer"
+								>
+									{initialData.steamUsername ? "Reconnect Steam" : "Connect Steam"}
+								</button>
+							</div>
 						</div>
 					</div>
 
-					<div className="space-y-2">
-						<label className="block text-xs font-bold text-neutral-400 uppercase tracking-widest">
-							Wall Comment Permissions
-						</label>
-						<select
-							value={profileCommentVisibility}
-							onChange={(event) =>
-								setProfileCommentVisibility(
-									event.target.value as "everyone" | "friends_only" | "no_one"
-								)
-							}
-							className="w-full bg-neutral-900/50 border border-neutral-800 text-neutral-100 px-4 py-3 rounded-sm focus:outline-none focus:border-neutral-500 focus:bg-neutral-900 transition-all"
-						>
-							<option value="everyone">Everyone</option>
-							<option value="friends_only">Friends only</option>
-							<option value="no_one">No one</option>
-						</select>
+					<div className="grid grid-cols-1 gap-4 md:grid-cols-2 mt-12">
+						<div className="space-y-2">
+							<label className="block text-[11px] font-bold uppercase tracking-[0.16em] text-neutral-300">
+								Wall Comment Permissions
+							</label>
+							<select
+								value={profileCommentVisibility}
+								onChange={(event) =>
+									setProfileCommentVisibility(
+										event.target.value as "everyone" | "friends_only" | "no_one"
+									)
+								}
+								className="min-h-12 w-full rounded-xl border border-neutral-800 bg-neutral-900/60 px-4 py-3 text-neutral-100 transition focus:border-emerald-500/70 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+							>
+								<option value="everyone">Everyone</option>
+								<option value="friends_only">Friends only</option>
+								<option value="no_one">No one</option>
+							</select>
+						</div>
+
+						<div className="space-y-2">
+							<label className="block text-[11px] font-bold uppercase tracking-[0.16em] text-neutral-300">
+								Click Spark Effect
+							</label>
+							<div className="flex min-h-12 flex-col justify-center rounded-xl border border-neutral-800 bg-neutral-900/60 px-4 py-3 text-neutral-100">
+								<label className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-neutral-400">
+									<input
+										type="checkbox"
+										checked={isClickSparkDisabled}
+										onChange={(event) =>
+											handleClickSparkPreferenceChange(event.target.checked)
+										}
+										disabled={loading || deletingAccount}
+										className="h-4 w-4 accent-neutral-200"
+									/>
+									Disable click spark effect
+								</label>
+								<p className="mt-1 text-[10px] text-neutral-600 uppercase tracking-widest">
+									Saved locally on this browser.
+								</p>
+							</div>
+						</div>
+
+						<div className="space-y-2">
+							<label className="block text-[11px] font-bold uppercase tracking-[0.16em] text-neutral-300">
+								Favorite Cosmetic
+							</label>
+							<select
+								value={favoriteCosmeticId}
+								onChange={(e) => setFavoriteCosmeticId(e.target.value)}
+								className="min-h-12 w-full rounded-xl border border-neutral-800 bg-neutral-900/60 px-4 py-3 text-neutral-100 transition focus:border-emerald-500/70 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+							>
+								<option value="">No favorite selected</option>
+								{allCosmetics.map((cosmetic) => (
+									<option key={cosmetic.id} value={cosmetic.id}>
+										{cosmetic.name}
+									</option>
+								))}
+							</select>
+						</div>
 					</div>
 
-					<div className="space-y-2">
-						<label className="block text-xs font-bold text-neutral-400 uppercase tracking-widest">
-							Click Spark Effect
-						</label>
-						<div className="w-full bg-neutral-900/50 border border-neutral-800 text-neutral-100 px-4 py-3 rounded-sm">
-							<label className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-neutral-400">
-								<input
-									type="checkbox"
-									checked={isClickSparkDisabled}
-									onChange={(event) =>
-										handleClickSparkPreferenceChange(event.target.checked)
-									}
-									disabled={loading || deletingAccount}
-									className="h-4 w-4 accent-neutral-200"
-								/>
-								Disable click spark effect
-							</label>
-							<p className="mt-1 text-[10px] text-neutral-600 uppercase tracking-widest">
-								Saved locally on this browser.
+					<div className="space-y-3">
+						<div>
+							<h3 className="text-sm font-bold text-neutral-100">Profile banner</h3>
+							<p className="mt-1 text-xs text-neutral-500">
+								Choose the cover shown on your profile.
 							</p>
 						</div>
-					</div>
-
-					<div className="space-y-2">
-						<label className="block text-xs font-bold text-neutral-400 uppercase tracking-widest">
-							Favorite Cosmetic
-						</label>
-						<select
-							value={favoriteCosmeticId}
-							onChange={(e) => setFavoriteCosmeticId(e.target.value)}
-							className="w-full bg-neutral-900/50 border border-neutral-800 text-neutral-100 px-4 py-3 rounded-sm focus:outline-none focus:border-neutral-500 focus:bg-neutral-900 transition-all"
-						>
-							<option value="">No favorite selected</option>
-							{allCosmetics.map((cosmetic) => (
-								<option key={cosmetic.id} value={cosmetic.id}>
-									{cosmetic.name}
-								</option>
-							))}
-						</select>
-					</div>
-
-					<div className="space-y-2">
-						<label className="block text-xs font-bold text-neutral-400 uppercase tracking-widest mb-2">
-							Profile Banner
-						</label>
-						<div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+						<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
 							{PROFILE_BANNER_OPTIONS.map((banner) => (
 								<button
 									key={banner.id}
 									type="button"
 									onClick={() => setProfileBannerId(banner.id)}
-									className={`relative w-full aspect-21/7 overflow-hidden rounded-sm border transition-all ${
+									aria-pressed={profileBannerId === banner.id}
+									aria-label={`Choose ${banner.label} banner`}
+									className={`group relative aspect-21/7 w-full overflow-hidden rounded-xl border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
 										profileBannerId === banner.id
-											? "border-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.4)]"
-											: "border-neutral-800 hover:border-neutral-500"
+											? "border-emerald-400 shadow-[0_0_18px_rgba(16,185,129,0.2)]"
+											: "border-neutral-800 hover:border-neutral-500 cursor-pointer"
 									}`}
 								>
 									<Image
 										src={banner.imageUrl}
-										alt={banner.label}
+										alt=""
 										fill
-										className="object-cover"
-										sizes="220px"
+										className="object-cover transition duration-300 group-hover:scale-[1.03]"
+										sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 40vw"
 									/>
-									<div className="absolute inset-0 bg-black/45" />
-									<span className="absolute bottom-2 left-2 text-[10px] font-bold uppercase tracking-widest text-neutral-100">
+									<div className="absolute inset-0 bg-linear-to-t from-black/80 via-black/10 to-transparent" />
+									<span className="absolute bottom-3 left-3 text-xs font-bold uppercase tracking-widest text-white">
 										{banner.label}
 									</span>
+									{profileBannerId === banner.id && (
+										<span className="absolute right-3 top-3 rounded-full bg-emerald-400 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-neutral-950">
+											Selected
+										</span>
+									)}
 								</button>
 							))}
 						</div>
 					</div>
 
-					<div className="space-y-2">
-						<label className="block text-xs font-bold text-neutral-400 uppercase tracking-widest mb-2">
-							Select Profile Picture
-						</label>
-						<div className="grid grid-cols-5 gap-3">
+					<div className="space-y-3">
+						<div>
+							<h3 className="text-sm font-bold text-neutral-100">Profile picture</h3>
+							<p className="mt-1 text-xs text-neutral-500">
+								Select an avatar for your profile.
+							</p>
+						</div>
+						<div className="grid grid-cols-5 gap-2.5 sm:grid-cols-7 sm:gap-3">
 							{AVAILABLE_AVATARS.map((id) => (
 								<button
 									key={id}
 									type="button"
 									onClick={() => setProfilePictureId(id)}
-									className={`relative aspect-square overflow-hidden rounded-sm border-2 transition-all ${
+									aria-pressed={profilePictureId === id}
+									aria-label={`Choose avatar ${id}`}
+									className={`relative aspect-square min-w-0 overflow-hidden rounded-xl border-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
 										profilePictureId === id
-											? "border-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.5)] scale-105"
-											: "border-neutral-800 hover:border-neutral-500 hover:scale-105 opacity-60 hover:opacity-100"
+											? "scale-105 border-emerald-400 shadow-[0_0_14px_rgba(16,185,129,0.3)]"
+											: "border-neutral-800 opacity-70 hover:border-neutral-500 hover:opacity-100 cursor-pointer"
 									}`}
 								>
 									<Image
 										src={`/images/profile_pictures/${id}.webp`}
-										alt={`Avatar ${id}`}
+										alt=""
 										fill
 										className="object-cover"
-										sizes="200px"
+										sizes="(max-width: 640px) 18vw, 96px"
 									/>
 								</button>
 							))}
 						</div>
 					</div>
 
-					<div className="pt-2 border-t border-red-950/60 mt-2">
-						<div className="space-y-3 rounded-sm border border-red-900/60 bg-red-950/20 p-4">
+					<div className="rounded-2xl border border-red-900/60 bg-red-950/15 p-4 sm:p-5">
+						<div className="space-y-3">
 							<p className="text-xs font-bold text-red-300 uppercase tracking-widest">
 								Danger Zone
 							</p>
@@ -472,7 +511,7 @@ export default function EditProfileModal({
 								onChange={(event) => setDeleteConfirmationPhrase(event.target.value)}
 								placeholder={DELETE_ACCOUNT_CONFIRMATION_PHRASE}
 								disabled={loading || deletingAccount}
-								className="w-full bg-black/30 border border-red-900/70 text-red-100 px-4 py-3 rounded-sm focus:outline-none focus:border-red-500 transition-all placeholder:text-red-300/40"
+								className="min-h-12 w-full rounded-xl border border-red-900/70 bg-black/30 px-4 py-3 text-red-100 placeholder:text-red-300/40 focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-500/20"
 							/>
 							<button
 								type="button"
@@ -482,26 +521,26 @@ export default function EditProfileModal({
 									deletingAccount ||
 									deleteConfirmationPhrase.trim() !== DELETE_ACCOUNT_CONFIRMATION_PHRASE
 								}
-								className="w-full px-6 py-3 rounded-sm bg-red-950/60 text-red-100 font-bold text-sm uppercase tracking-widest border border-red-700 hover:bg-red-900/70 hover:border-red-500 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+								className="min-h-12 w-full rounded-xl border border-red-700 bg-red-950/60 px-6 py-3 text-sm font-bold uppercase tracking-widest text-red-100 transition hover:border-red-500 hover:bg-red-900/70 disabled:cursor-not-allowed disabled:opacity-50"
 							>
 								{deletingAccount ? "Deleting Account..." : "Delete Account"}
 							</button>
 						</div>
 					</div>
 
-					<div className="pt-4 flex gap-4">
+					<div className="-mx-4 sticky bottom-0 grid shrink-0 grid-cols-2 gap-3 border-t border-neutral-800 bg-neutral-950/95 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur sm:-mx-7 sm:px-7 sm:py-4 sm:pb-4">
 						<button
 							type="button"
 							onClick={onClose}
 							disabled={loading || deletingAccount}
-							className="flex-1 px-6 py-3 rounded-sm bg-neutral-900/50 text-neutral-400 font-bold text-sm uppercase tracking-widest border border-neutral-800 hover:bg-neutral-800 hover:text-neutral-200 transition-all duration-300 disabled:opacity-50 cursor-pointer"
+							className="min-h-12 rounded-xl border border-neutral-700 bg-neutral-900 px-4 py-3 text-xs font-bold uppercase tracking-widest text-neutral-300 transition hover:border-neutral-500 hover:bg-neutral-800 hover:text-white disabled:opacity-50 sm:text-sm cursor-pointer"
 						>
 							Cancel
 						</button>
 						<button
 							type="submit"
 							disabled={loading || deletingAccount}
-							className="flex-1 px-6 py-3 rounded-sm bg-neutral-800 text-neutral-100 font-bold text-sm uppercase tracking-widest border border-neutral-600 hover:bg-neutral-700 hover:border-neutral-400 transition-all duration-300 shadow-[0_0_10px_rgba(255,255,255,0.05)] hover:shadow-[0_0_20px_rgba(255,255,255,0.1)] disabled:opacity-50 cursor-pointer"
+							className="min-h-12 rounded-xl border border-emerald-400/40 bg-emerald-400 px-4 py-3 text-xs font-black uppercase tracking-widest text-neutral-950 transition hover:bg-emerald-300 disabled:opacity-50 sm:text-sm cursor-pointer"
 						>
 							{loading ? "Saving..." : "Save Changes"}
 						</button>
