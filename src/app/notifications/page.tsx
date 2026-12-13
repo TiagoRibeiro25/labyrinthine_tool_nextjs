@@ -122,6 +122,7 @@ export default function NotificationsPage() {
 				<div className="mb-6">
 					<Link
 						href="/dashboard"
+						prefetch={true}
 						className="inline-flex items-center gap-2 rounded-full border border-neutral-700 bg-black/35 px-4 py-2 text-[11px] uppercase tracking-[0.16em] font-semibold text-neutral-300 hover:border-neutral-500 hover:text-neutral-100 transition-colors w-fit"
 					>
 						<FaArrowLeft /> Return to Safehouse

@@ -61,6 +61,7 @@ export default async function MissingCosmeticsPage({
 						<div>
 							<Link
 								href={`/profile/${targetUser.username}`}
+								prefetch={true}
 								className="group inline-flex items-center gap-2 rounded-full border border-neutral-700 bg-black/35 px-4 py-2 text-[11px] uppercase tracking-[0.16em] font-semibold text-neutral-300 hover:border-neutral-500 hover:text-neutral-100 transition-colors"
 							>
 								<FaArrowLeft className="w-3 h-3 group-hover:-translate-x-0.5 transition-transform" />

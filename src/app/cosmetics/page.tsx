@@ -40,6 +40,7 @@ export default async function CosmeticsPage() {
 						<div>
 							<Link
 								href="/dashboard"
+								prefetch={true}
 								className="group inline-flex items-center gap-2 rounded-full border border-neutral-700/80 bg-black/35 px-4 py-1.5 text-[10px] uppercase tracking-[0.18em] font-bold text-neutral-400 hover:border-neutral-500 hover:text-neutral-200 transition-all mb-4"
 							>
 								<FaArrowLeft className="w-2.5 h-2.5 group-hover:-translate-x-0.5 transition-transform" />

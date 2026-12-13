@@ -242,6 +242,7 @@ export default async function ProfilePage({ params }: ProfilePageProps) {
 						<div className="absolute left-4 top-[calc(env(safe-area-inset-top)+1rem)] z-20 sm:left-8 sm:top-7">
 							<Link
 								href="/dashboard"
+								prefetch={true}
 								className="inline-flex min-h-10 items-center gap-2 rounded-full border border-white/15 bg-black/45 px-4 py-2 text-xs font-medium text-neutral-100 backdrop-blur-md transition-colors hover:border-white/35 hover:bg-black/65"
 							>
 								&larr; Back to Dashboard
