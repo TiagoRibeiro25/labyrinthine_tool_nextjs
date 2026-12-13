@@ -171,11 +171,12 @@ export default function ConnectionsWorkspace({
 
 	return (
 		<main className="relative z-10 min-h-screen px-4 py-7 text-neutral-200 selection:bg-cyan-800/50 selection:text-neutral-100 sm:px-6 sm:py-10">
-			<div className="mx-auto w-full max-w-[1480px]">
+			<div className="mx-auto w-full max-w-370">
 				<header className="mb-6 flex flex-col gap-4 border-b border-neutral-800/80 pb-5 sm:flex-row sm:items-end sm:justify-between">
 					<div>
 						<Link
 							href="/dashboard"
+							prefetch={true}
 							className="mb-5 inline-flex items-center gap-2 rounded-full border border-neutral-700 bg-black/35 px-3.5 py-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-neutral-300 transition-colors hover:border-neutral-500 hover:text-white"
 						>
 							<FaArrowLeft className="h-3 w-3" />
@@ -298,7 +299,7 @@ export default function ConnectionsWorkspace({
 													</span>
 												)}
 											</div>
-											<p className="mt-2 max-w-3xl whitespace-pre-wrap break-words text-sm leading-6 text-neutral-300">
+											<p className="mt-2 max-w-3xl whitespace-pre-wrap wrap-break-word text-sm leading-6 text-neutral-300">
 												{selectedFriend.user.bio ||
 													"This survivor has not added a description yet."}
 											</p>
@@ -405,7 +406,7 @@ export default function ConnectionsWorkspace({
 								</section>
 							</>
 						) : (
-							<section className="flex min-h-[420px] flex-col items-center justify-center rounded-2xl border border-dashed border-neutral-800 bg-neutral-950/45 p-8 text-center">
+							<section className="flex min-h-105 flex-col items-center justify-center rounded-2xl border border-dashed border-neutral-800 bg-neutral-950/45 p-8 text-center">
 								<div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-neutral-800 bg-neutral-900 text-neutral-500">
 									<FaUserGroup className="h-6 w-6" />
 								</div>
