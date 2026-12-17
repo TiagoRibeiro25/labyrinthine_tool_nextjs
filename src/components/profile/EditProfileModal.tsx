@@ -187,7 +187,7 @@ export default function EditProfileModal({
 				role="dialog"
 				aria-modal="true"
 				aria-labelledby="edit-profile-title"
-				className="relative flex h-full max-h-[100dvh] w-full max-w-5xl flex-col overflow-hidden border border-neutral-700/70 bg-neutral-950 text-neutral-100 shadow-[0_24px_100px_rgba(0,0,0,0.75)] sm:h-auto sm:max-h-[min(90dvh,900px)] sm:rounded-2xl"
+				className="relative flex h-full max-h-dvh w-full max-w-5xl flex-col overflow-hidden border border-neutral-700/70 bg-neutral-950 text-neutral-100 shadow-[0_24px_100px_rgba(0,0,0,0.75)] sm:h-auto sm:max-h-[min(90dvh,900px)] sm:rounded-2xl"
 			>
 				<header className="relative flex shrink-0 items-center justify-between gap-4 border-b border-neutral-800 bg-neutral-900/70 px-4 py-4 sm:px-7 sm:py-5">
 					<div className="min-w-0">
@@ -217,7 +217,7 @@ export default function EditProfileModal({
 
 				<form
 					onSubmit={handleSubmit}
-					className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain px-4 py-5 sm:px-7 sm:py-6"
+					className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain px-4 pt-5 sm:px-7 sm:pt-6"
 				>
 					{error && (
 						<div
