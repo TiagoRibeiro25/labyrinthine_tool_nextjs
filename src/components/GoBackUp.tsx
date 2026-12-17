@@ -21,7 +21,7 @@ export default function GoBackUp() {
 
 	return (
 		<button
-			className="flex h-11 w-11 items-center justify-center rounded-full bg-gray-800 text-white shadow-lg hover:border focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 cursor-pointer"
+			className="flex h-11 w-11 items-center justify-center rounded-full bg-black/80 backdrop-blur-md border border-neutral-700 text-neutral-300 hover:text-white hover:border-neutral-400 transition-all duration-300 shadow-[0_0_20px_rgba(0,0,0,0.5)] cursor-pointer"
 			aria-label="Go back to top"
 			onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
 		>
