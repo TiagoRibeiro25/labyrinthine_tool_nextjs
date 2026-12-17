@@ -70,7 +70,7 @@ export const faqs: FaqItem[] = [
 	{
 		question: "Do I need an account to browse the site?",
 		answer:
-			"No. You can browse the site and use all features without an account, but creating a free account allows you to save your unlocked cosmetics to your profile and compare collections with friends.",
+			"No. You can browse the site and use some features without an account, but creating a free account allows you to save your unlocked cosmetics to your profile and compare collections with friends.",
 	},
 	{
 		question: "Can I use this with my friends?",

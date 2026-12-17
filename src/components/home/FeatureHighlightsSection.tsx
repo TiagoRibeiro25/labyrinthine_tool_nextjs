@@ -15,8 +15,8 @@ export default function FeatureHighlightsSection() {
 						Built for Every Run
 					</h2>
 					<p className="mt-3 max-w-3xl mx-auto text-sm sm:text-base text-neutral-400">
-						From first map clears to late game collection grinding, this toolkit keeps
-						your progress visible and your team coordinated.
+						Whether you're a casual player or a hardcore speedrunner, our tool is designed
+						to enhance your experience and help you keep track of your cosmetics.
 					</p>
 				</div>
 

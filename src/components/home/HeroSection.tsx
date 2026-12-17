@@ -20,7 +20,7 @@ const highlights = [
 	{
 		label: "Coordinate Friends",
 		value: "Squad Ready",
-		description: "Compare collections and plan who should chase what next.",
+		description: "Compare collections and see who has what for runs with friends.",
 	},
 	{
 		label: "Practice Puzzles",
@@ -53,8 +53,7 @@ export default function HeroSection({ isAuthenticated }: HeroSectionProps) {
 						</h1>
 
 						<p className="mt-5 max-w-2xl text-base sm:text-lg text-neutral-300 leading-relaxed">
-							Keep your progress visible, your squad aligned, and every run more rewarding
-							with one unified toolkit for cosmetics, friends, and puzzle prep.
+							Track your missing cosmetics, coordinate with friends, and practice puzzles with one unified toolkit for Labyrinthine.
 						</p>
 
 						<div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">

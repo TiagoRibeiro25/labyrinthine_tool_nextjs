@@ -1,6 +1,5 @@
 import { METADATA } from "@/data/metadata";
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import Background from "../components/Background";
 import Footer from "../components/Footer";
 import NotificationsCenter from "../components/NotificationsCenter";
@@ -11,16 +10,8 @@ import { getValidatedServerSession } from "../lib/session-user";
 import OptionalClickSpark from "../components/OptionalClickSpark";
 import "./globals.css";
 import Snowflakes from "@/components/Snowflakes";
-
-const geistSans = Geist({
-	variable: "--font-geist-sans",
-	subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-	variable: "--font-geist-mono",
-	subsets: ["latin"],
-});
+import GoBackUp from "@/components/GoBackUp";
+import { geistMono, geistSans } from "@/lib/fonts";
 
 export const metadata: Metadata = METADATA;
 
@@ -45,7 +36,8 @@ export default async function RootLayout({
 							{isLoggedIn ? <NotificationsCenter /> : null}
 							<Snowflakes />
 							{quickMenuUser ? (
-								<div className="fixed bottom-5 right-5 z-40 flex">
+								<div className="fixed bottom-5 right-5 z-40 flex flex-col space-y-5">
+									<GoBackUp />
 									<UserQuickMenu
 										username={quickMenuUser.username}
 										avatarUrl={quickMenuUser.avatarUrl}

@@ -12,7 +12,7 @@ const TRAILER_SRC =
 const atmosphereNotes = [
 	"Procedural cases that never play the same twice.",
 	"Co-op horror built for tension, teamwork, and close calls.",
-	"Unlock cosmetics and chase completion across every chapter.",
+	"Unlock cosmetics and chase completion.",
 ];
 
 export default function TrailerSection() {
