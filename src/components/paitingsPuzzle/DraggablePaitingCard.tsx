@@ -22,8 +22,9 @@ export default function DraggablePaitingCard({
 	return (
 		<div
 			ref={(node) => draggableRef(node)}
-			className={onClick ? "cursor-pointer" : "cursor-grab active:cursor-grabbing"}
-			style={{ opacity: isDragging ? 0.4 : 1 }}
+			className={`${onClick ? "cursor-pointer" : "cursor-grab active:cursor-grabbing"} transition-opacity ${
+				isDragging ? "opacity-40" : "opacity-100"
+			}`}
 			onClick={onClick}
 			role={onClick ? "button" : undefined}
 			tabIndex={onClick ? 0 : undefined}

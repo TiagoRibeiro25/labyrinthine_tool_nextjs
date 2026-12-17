@@ -111,20 +111,20 @@ export default function ActivityPage() {
 				</div>
 
 				{loading && (
-					<div className="w-full text-center py-12 text-neutral-500 text-xs font-bold uppercase tracking-widest">
+					<div className="w-full py-12 text-center text-xs font-bold uppercase tracking-[0.16em] text-neutral-500">
 						Loading activity...
 					</div>
 				)}
 
 				{error && !loading && (
-					<div className="w-full text-center py-12 text-red-500 text-xs font-bold uppercase tracking-widest">
+					<div className="w-full rounded-2xl border border-red-900/60 bg-red-950/30 px-4 py-6 text-center text-xs font-bold uppercase tracking-[0.14em] text-red-400">
 						{error}
 					</div>
 				)}
 
 				{!loading && !error && items.length === 0 && (
-					<div className="w-full text-center py-12 border border-dashed border-neutral-800 rounded-sm">
-						<p className="text-neutral-500 font-medium italic">
+					<div className="w-full rounded-2xl border border-dashed border-neutral-800 bg-black/20 py-12 text-center">
+						<p className="font-medium italic text-neutral-500">
 							No recent friend activity yet.
 						</p>
 					</div>
@@ -135,11 +135,11 @@ export default function ActivityPage() {
 						{items.map((item) => (
 							<div
 								key={item.id}
-								className="flex items-start gap-4 p-4 bg-neutral-900/40 border border-neutral-800 rounded-2xl"
+								className="flex items-start gap-4 rounded-2xl border border-neutral-800 bg-black/30 p-4 transition-colors hover:border-neutral-700 hover:bg-neutral-900/50"
 							>
 								<Link
 									href={`/profile/${item.actor.username}`}
-									className="relative w-11 h-11 shrink-0 border border-black shadow-md overflow-hidden bg-neutral-950"
+									className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full border border-neutral-700 bg-neutral-950 shadow-md"
 								>
 									<Image
 										src={getUserAvatarUrl(item.actor)}
@@ -153,13 +153,15 @@ export default function ActivityPage() {
 								<div className="min-w-0 flex-1">
 									<Link
 										href={`/profile/${item.actor.username}`}
-										className="text-sm font-bold uppercase tracking-widest text-neutral-200 hover:text-white transition-colors"
+										className="text-sm font-bold uppercase tracking-[0.14em] text-neutral-200 transition-colors hover:text-white"
 									>
 										{item.actor.username}
 									</Link>
-									<p className="text-sm text-neutral-200 mt-1">{item.title}</p>
-									<p className="text-xs text-neutral-500 mt-1">{item.description}</p>
-									<p className="text-[10px] text-neutral-600 uppercase tracking-widest font-bold mt-2">
+									<p className="mt-1 text-sm text-neutral-200">{item.title}</p>
+									<p className="mt-1 text-xs leading-relaxed text-neutral-500">
+										{item.description}
+									</p>
+									<p className="mt-2 text-[10px] font-bold uppercase tracking-[0.14em] text-neutral-600">
 										{new Date(item.createdAt).toLocaleString()}
 									</p>
 								</div>

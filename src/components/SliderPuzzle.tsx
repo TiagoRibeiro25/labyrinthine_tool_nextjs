@@ -4,7 +4,6 @@ import { useSliderPuzzle } from "../hooks/useSliderPuzzle";
 import { SliderPuzzleGrid } from "./sliderPuzzle/SliderPuzzleGrid";
 import { SliderPuzzleMessages } from "./sliderPuzzle/SliderPuzzleMessages";
 import { SliderPuzzleStats } from "./sliderPuzzle/SliderPuzzleStats";
-import { sliderPuzzleAnimationStyles } from "./sliderPuzzle/sliderPuzzleStyles";
 
 export default function SliderPuzzle() {
 	const {
@@ -23,11 +22,15 @@ export default function SliderPuzzle() {
 	} = useSliderPuzzle();
 
 	return (
-		<div className="flex flex-col items-center p-6 bg-black/60 border border-neutral-800 rounded-sm shadow-[0_0_20px_rgba(0,0,0,0.8)] backdrop-blur-md max-w-md w-full mx-auto">
-			<style>{sliderPuzzleAnimationStyles}</style>
+		<div className="mx-auto flex w-full max-w-md flex-col items-center rounded-3xl border border-neutral-800/80 bg-[linear-gradient(145deg,rgba(8,11,13,0.95),rgba(20,27,25,0.9))] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.45)] sm:p-7">
+			<span className="inline-flex items-center rounded-full border border-cyan-700/40 bg-cyan-950/30 px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-cyan-200/90">
+				Slide &amp; Solve
+			</span>
 
 			<h2
-				className={`text-2xl font-black tracking-widest text-transparent bg-clip-text bg-linear-to-b from-neutral-200 to-neutral-500 uppercase mb-6 ${isSolved ? "puzzle-title-glow" : ""}`}
+				className={`mt-4 mb-5 text-2xl font-black uppercase tracking-tight text-neutral-100 sm:text-3xl ${
+					isSolved ? "animate-title-glow" : ""
+				}`}
 			>
 				Slider Puzzle
 			</h2>
@@ -50,7 +53,7 @@ export default function SliderPuzzle() {
 
 			<button
 				onClick={handleShuffle}
-				className="mt-8 px-8 py-3 w-full rounded-lg bg-linear-to-b from-neutral-800 to-neutral-900 text-neutral-100 font-bold uppercase tracking-widest border border-neutral-700 hover:border-neutral-500 hover:from-neutral-700 hover:to-neutral-800 transition-all duration-300 shadow-[0_4px_20px_rgba(0,0,0,0.4)] hover:shadow-[0_8px_30px_rgba(255,255,255,0.1)] active:scale-95 cursor-pointer"
+				className="mt-8 w-full cursor-pointer rounded-full border border-neutral-700 bg-black/35 px-8 py-3 font-bold uppercase tracking-[0.14em] text-neutral-100 transition-all duration-300 hover:-translate-y-0.5 hover:border-neutral-500 hover:bg-neutral-900 active:translate-y-0"
 			>
 				{isPlaying ? "Restart Puzzle" : "Start Practice"}
 			</button>

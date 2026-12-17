@@ -2,7 +2,6 @@ import {
 	LABYRINTHINE_STEAM_NEWS_URL,
 	LABYRINTHINE_STEAM_STORE_URL,
 } from "@/constants/steam";
-import Link from "next/link";
 import { FaArrowUpRightFromSquare, FaFilm, FaSteam } from "react-icons/fa6";
 import PlayerCount from "../PlayerCount";
 
@@ -64,7 +63,7 @@ export default function TrailerSection() {
 								Buy on Steam
 							</a>
 
-							<Link
+							<a
 								href={LABYRINTHINE_STEAM_NEWS_URL}
 								target="_blank"
 								rel="noopener noreferrer"
@@ -72,7 +71,7 @@ export default function TrailerSection() {
 							>
 								Patch notes
 								<FaArrowUpRightFromSquare className="h-3.5 w-3.5 opacity-70 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-							</Link>
+							</a>
 						</div>
 
 						<PlayerCount />

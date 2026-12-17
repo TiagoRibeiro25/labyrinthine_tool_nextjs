@@ -10,23 +10,28 @@ export const metadata: Metadata = {
 
 export default function LightsOutPage() {
 	return (
-		<main className="min-h-screen text-neutral-200 selection:bg-neutral-800/50 selection:text-neutral-200 flex flex-col items-center pt-24 pb-12 px-6 relative z-10">
-			<div className="max-w-4xl w-full flex flex-col items-center text-center gap-12">
-				<div className="w-full flex justify-start -mb-8">
+		<main className="relative z-10 flex min-h-screen flex-col items-center px-4 py-8 text-neutral-200 selection:bg-neutral-800/50 selection:text-neutral-200 sm:px-6 sm:py-12">
+			<div className="flex w-full max-w-4xl flex-col items-center gap-6">
+				<div className="flex w-full justify-start">
 					<Link
 						href="/puzzles"
-						className="group flex items-center gap-2 px-4 py-2 rounded-sm bg-neutral-900 text-neutral-400 font-bold text-sm uppercase tracking-widest border border-neutral-800 hover:bg-neutral-800 hover:text-neutral-100 hover:border-neutral-500 transition-all duration-300"
+						className="group inline-flex items-center gap-2 rounded-full border border-neutral-700 bg-black/35 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-neutral-300 transition-all duration-300 hover:border-neutral-500 hover:text-neutral-100"
 					>
-						<FaArrowLeft className="group-hover:-translate-x-1 transition-transform" />
+						<FaArrowLeft className="transition-transform group-hover:-translate-x-1" />
 						Back to Puzzles
 					</Link>
 				</div>
 
-				<h1 className="text-4xl sm:text-5xl md:text-6xl font-black tracking-tighter mb-4 text-transparent bg-clip-text bg-linear-to-b from-neutral-100 via-neutral-400 to-neutral-800 drop-shadow-[0_5px_5px_rgba(0,0,0,1)] uppercase">
-					Lights Out
-				</h1>
+				<div className="w-full max-w-xl text-center">
+					<span className="inline-flex items-center rounded-full border border-amber-700/50 bg-amber-950/30 px-4 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-amber-200/90 sm:text-xs">
+						Frequency Puzzle
+					</span>
+					<h1 className="mt-4 text-3xl font-black uppercase tracking-tight text-neutral-100 sm:text-5xl">
+						Lights Out
+					</h1>
+				</div>
 
-				<div className="w-full max-w-2xl mx-auto flex justify-center">
+				<div className="flex w-full justify-center">
 					<LightsOut />
 				</div>
 			</div>

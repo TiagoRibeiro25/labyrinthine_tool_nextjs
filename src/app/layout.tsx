@@ -28,11 +28,13 @@ export default async function RootLayout({
 
 	return (
 		<html lang="en">
-			<body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
+			<body
+				className={`${geistSans.variable} ${geistMono.variable} bg-black antialiased`}
+			>
 				<AppProviders session={session}>
 					<Background>
 						<OptionalClickSpark>
-							<main>{children}</main>
+							<div>{children}</div>
 							{isLoggedIn ? <NotificationsCenter /> : null}
 							<Snowflakes />
 							{quickMenuUser ? (

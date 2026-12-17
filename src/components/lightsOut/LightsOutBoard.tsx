@@ -15,7 +15,9 @@ export function LightsOutBoard({
 }: LightsOutBoardProps) {
 	return (
 		<div
-			className={`grid grid-cols-3 gap-2 sm:gap-3 mb-8 w-full max-w-75 aspect-square border-2 rounded-lg p-2 transition-all duration-300 ${isWon ? "board-won" : "border-transparent"}`}
+			className={`mb-8 grid aspect-square w-full max-w-75 grid-cols-3 gap-2 rounded-2xl border-2 bg-black/30 p-2 transition-all duration-300 sm:gap-3 sm:p-3 ${
+				isWon ? "animate-board-success border-transparent" : "border-neutral-800/60"
+			}`}
 		>
 			{board.map((isLit, index) => (
 				<LightsOutCell

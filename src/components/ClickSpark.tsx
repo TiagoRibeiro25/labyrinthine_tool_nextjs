@@ -184,8 +184,7 @@ const ClickSpark = ({
 		<div className="relative h-full w-full" onPointerDown={handlePointerDown}>
 			<canvas
 				ref={canvasRef}
-				className="pointer-events-none fixed inset-0 block h-full w-full select-none"
-				style={{ zIndex: 99 }}
+				className="pointer-events-none fixed inset-0 z-[99] block h-full w-full select-none"
 			/>
 			{children}
 		</div>

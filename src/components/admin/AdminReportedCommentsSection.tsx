@@ -52,50 +52,50 @@ export default function AdminReportedCommentsSection({
 	};
 
 	return (
-		<section className="mt-8 p-5 bg-red-950/10 border border-red-900/40 rounded-sm">
-			<div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between border-b border-red-900/30 pb-4 mb-5">
+		<section className="mt-6 rounded-2xl border border-red-900/30 bg-red-950/10 p-5 sm:p-6">
+			<div className="mb-5 flex flex-col gap-4 border-b border-red-900/20 pb-4 sm:flex-row sm:items-end sm:justify-between">
 				<div>
-					<p className="text-[10px] font-bold uppercase tracking-widest text-red-400 mb-2 flex items-center gap-2">
+					<p className="mb-2 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-red-400">
 						<FaTriangleExclamation /> Reported comments
 					</p>
-					<h3 className="text-lg sm:text-xl font-black tracking-tighter uppercase text-neutral-100">
+					<h3 className="text-lg font-black uppercase tracking-tight text-neutral-100 sm:text-xl">
 						Moderation queue
 					</h3>
-					<p className="mt-2 text-sm text-neutral-400 leading-relaxed">
+					<p className="mt-2 text-sm leading-relaxed text-neutral-400">
 						Review user-submitted reports. Hide, delete, or dismiss reports directly from
 						the admin panel.
 					</p>
 				</div>
-				<div className="text-xs font-bold uppercase tracking-widest text-neutral-500">
+				<div className="text-xs font-bold uppercase tracking-[0.14em] text-neutral-500">
 					{pagination.totalItems} reported comment{pagination.totalItems === 1 ? "" : "s"}
 				</div>
 			</div>
 
 			{items.length === 0 ? (
-				<div className="py-10 text-center border border-dashed border-neutral-800 rounded-sm bg-black/20">
-					<p className="text-neutral-500 font-medium italic">No reports in the queue.</p>
+				<div className="rounded-2xl border border-dashed border-neutral-800 bg-black/20 py-10 text-center">
+					<p className="font-medium italic text-neutral-500">No reports in the queue.</p>
 				</div>
 			) : (
 				<div className="space-y-4">
 					{items.map((item) => (
 						<article
 							key={item.commentId}
-							className="p-4 sm:p-5 bg-neutral-950/60 border border-neutral-800 rounded-sm"
+							className="rounded-2xl border border-neutral-800 bg-neutral-950/60 p-4 sm:p-5"
 						>
-							<div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+							<div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
 								<div className="min-w-0 flex-1 space-y-3">
 									<div className="flex flex-wrap items-center gap-2">
-										<span className="px-2 py-1 text-[10px] font-bold uppercase tracking-widest rounded-sm bg-red-900/40 text-red-200 border border-red-800">
+										<span className="rounded-full border border-red-800/70 bg-red-900/40 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-red-200">
 											{item.reportCount} report{item.reportCount === 1 ? "" : "s"}
 										</span>
 										{item.comment.isHidden && (
-											<span className="px-2 py-1 text-[10px] font-bold uppercase tracking-widest rounded-sm bg-amber-900/30 text-amber-200 border border-amber-800">
+											<span className="rounded-full border border-amber-800/70 bg-amber-900/30 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-amber-200">
 												Already hidden
 											</span>
 										)}
 									</div>
 
-									<p className="text-xs text-neutral-500 uppercase tracking-widest font-bold">
+									<p className="text-xs font-bold uppercase tracking-[0.14em] text-neutral-500">
 										Reported comment by{" "}
 										<Link
 											href={`/profile/${item.comment.author.username}`}
@@ -112,18 +112,18 @@ export default function AdminReportedCommentsSection({
 										</Link>
 									</p>
 
-									<p className="text-sm text-neutral-200 leading-relaxed whitespace-pre-wrap bg-black/30 border border-neutral-800 rounded-sm p-3">
+									<p className="whitespace-pre-wrap rounded-xl border border-neutral-800 bg-black/30 p-3.5 text-sm leading-relaxed text-neutral-200">
 										{item.comment.content}
 									</p>
 
-									<div className="flex flex-wrap gap-4 text-[10px] uppercase tracking-widest text-neutral-500 font-bold">
+									<div className="flex flex-wrap gap-4 text-[10px] font-bold uppercase tracking-[0.14em] text-neutral-500">
 										<span>Created {formatDate(item.comment.createdAt)}</span>
 										<span>Updated {formatDate(item.comment.updatedAt)}</span>
 										{item.latestReason && <span>Latest reason: {item.latestReason}</span>}
 									</div>
 								</div>
 
-								<div className="flex flex-col gap-2 shrink-0 lg:w-52">
+								<div className="flex shrink-0 flex-col gap-2 lg:w-52">
 									<button
 										type="button"
 										disabled={loading}
@@ -134,7 +134,7 @@ export default function AdminReportedCommentsSection({
 												"Comment hidden."
 											)
 										}
-										className="px-4 py-2 rounded-sm bg-amber-950/40 text-amber-200 font-bold text-xs uppercase tracking-widest border border-amber-900 hover:bg-amber-900/50 hover:border-amber-600 transition-colors disabled:opacity-50 cursor-pointer"
+										className="cursor-pointer rounded-full border border-amber-900/70 bg-amber-950/40 px-4 py-2 text-xs font-bold uppercase tracking-[0.14em] text-amber-200 transition-colors hover:border-amber-600 hover:bg-amber-900/50 disabled:cursor-not-allowed disabled:opacity-50"
 									>
 										Hide
 									</button>
@@ -148,7 +148,7 @@ export default function AdminReportedCommentsSection({
 												"Comment deleted."
 											)
 										}
-										className="px-4 py-2 rounded-sm bg-red-950/40 text-red-200 font-bold text-xs uppercase tracking-widest border border-red-900 hover:bg-red-900/50 hover:border-red-600 transition-colors disabled:opacity-50 cursor-pointer"
+										className="cursor-pointer rounded-full border border-red-900/70 bg-red-950/40 px-4 py-2 text-xs font-bold uppercase tracking-[0.14em] text-red-200 transition-colors hover:border-red-600 hover:bg-red-900/50 disabled:cursor-not-allowed disabled:opacity-50"
 									>
 										Delete
 									</button>
@@ -162,7 +162,7 @@ export default function AdminReportedCommentsSection({
 												"Reports dismissed."
 											)
 										}
-										className="px-4 py-2 rounded-sm bg-neutral-900 text-neutral-200 font-bold text-xs uppercase tracking-widest border border-neutral-700 hover:bg-neutral-800 hover:border-neutral-500 transition-colors disabled:opacity-50 cursor-pointer"
+										className="cursor-pointer rounded-full border border-neutral-700 bg-black/35 px-4 py-2 text-xs font-bold uppercase tracking-[0.14em] text-neutral-200 transition-colors hover:border-neutral-500 hover:bg-neutral-900 disabled:cursor-not-allowed disabled:opacity-50"
 									>
 										Dismiss
 									</button>
@@ -174,17 +174,17 @@ export default function AdminReportedCommentsSection({
 			)}
 
 			<div className="mt-5 flex items-center justify-between gap-3 border-t border-neutral-800/70 pt-4">
-				<div className="text-xs font-bold uppercase tracking-widest text-neutral-500">
+				<div className="text-xs font-bold uppercase tracking-[0.14em] text-neutral-500">
 					{pageLabel}
 				</div>
 				<div className="flex gap-2">
 					<Link
 						href={`/admin?reportedCommentsPage=${Math.max(1, pagination.page - 1)}`}
 						aria-disabled={!pagination.hasPreviousPage}
-						className={`px-4 py-2 rounded-sm text-xs font-bold uppercase tracking-widest border transition-colors ${
+						className={`rounded-full border px-4 py-2 text-xs font-bold uppercase tracking-[0.14em] transition-colors ${
 							pagination.hasPreviousPage
-								? "bg-neutral-900 text-neutral-300 border-neutral-700 hover:bg-neutral-800 hover:border-neutral-500"
-								: "bg-neutral-950 text-neutral-600 border-neutral-800 pointer-events-none"
+								? "border-neutral-700 bg-black/35 text-neutral-300 hover:border-neutral-500 hover:bg-neutral-900"
+								: "pointer-events-none border-neutral-800 bg-neutral-950 text-neutral-600"
 						}`}
 					>
 						Previous
@@ -195,10 +195,10 @@ export default function AdminReportedCommentsSection({
 							pagination.page + 1
 						)}`}
 						aria-disabled={!pagination.hasNextPage}
-						className={`px-4 py-2 rounded-sm text-xs font-bold uppercase tracking-widest border transition-colors ${
+						className={`rounded-full border px-4 py-2 text-xs font-bold uppercase tracking-[0.14em] transition-colors ${
 							pagination.hasNextPage
-								? "bg-neutral-900 text-neutral-300 border-neutral-700 hover:bg-neutral-800 hover:border-neutral-500"
-								: "bg-neutral-950 text-neutral-600 border-neutral-800 pointer-events-none"
+								? "border-neutral-700 bg-black/35 text-neutral-300 hover:border-neutral-500 hover:bg-neutral-900"
+								: "pointer-events-none border-neutral-800 bg-neutral-950 text-neutral-600"
 						}`}
 					>
 						Next

@@ -26,7 +26,7 @@ const exploreLinks = (isAuthenticated: boolean) => [
 	},
 	{
 		label: isAuthenticated ? "Cosmetics" : "Sign Up",
-		href: isAuthenticated ? "/cosmetics" : "/register",
+		href: isAuthenticated ? "/cosmetics" : "/signup",
 	},
 	{ label: "Puzzles", href: "/puzzles" },
 	{ label: "Leaderboard", href: "/leaderboard" },

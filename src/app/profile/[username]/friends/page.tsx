@@ -92,29 +92,29 @@ export default async function ProfileFriendsPage({ params }: ProfileFriendsPageP
 							<Link
 								key={id}
 								href={`/profile/${user.username}`}
-								className="flex items-center gap-3 p-3 sm:p-4 bg-neutral-900/40 border border-neutral-800 rounded-2xl hover:bg-neutral-800/80 hover:border-neutral-600 transition-colors group"
+								className="group flex items-center gap-3 rounded-2xl border border-neutral-800 bg-black/30 p-3 transition-all duration-300 hover:-translate-y-0.5 hover:border-neutral-600 hover:bg-neutral-900/60 sm:p-4"
 							>
-								<div className="relative w-10 h-10 sm:w-12 sm:h-12 shrink-0 border border-black shadow-md overflow-hidden bg-neutral-950">
+								<div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full border border-neutral-700 bg-neutral-950 shadow-md sm:h-12 sm:w-12">
 									<Image
 										src={getUserAvatarUrl(user)}
 										alt={user.username}
 										fill
-										className="object-cover group-hover:scale-110 transition-transform duration-500"
+										className="object-cover transition-transform duration-500 group-hover:scale-110"
 										sizes="96px"
 									/>
 								</div>
-								<div className="flex flex-col min-w-0">
+								<div className="flex min-w-0 flex-col">
 									<div className="flex items-center gap-2">
-										<span className="text-neutral-200 font-bold truncate group-hover:text-white transition-colors text-sm sm:text-base">
+										<span className="truncate text-sm font-bold text-neutral-200 transition-colors group-hover:text-white sm:text-base">
 											{user.username}
 										</span>
 										{user.isAdministrator && (
-											<span className="px-1.5 py-0.5 bg-red-950/50 text-red-400 text-[9px] font-bold uppercase tracking-widest border border-red-900/50 rounded-sm shrink-0">
+											<span className="shrink-0 rounded-full border border-red-900/50 bg-red-950/50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.14em] text-red-400">
 												Admin
 											</span>
 										)}
 									</div>
-									<span className="text-[10px] text-neutral-500 uppercase tracking-widest font-semibold mt-0.5">
+									<span className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-neutral-500">
 										View Profile
 									</span>
 								</div>

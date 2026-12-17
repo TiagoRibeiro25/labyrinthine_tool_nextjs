@@ -135,8 +135,7 @@ export default function ToastProvider({ children }: { children: React.ReactNode 
 			{children}
 
 			<div
-				className="fixed top-4 right-4 flex w-[calc(100%-2rem)] max-w-sm flex-col gap-3 pointer-events-none"
-				style={{ zIndex: 60 }}
+				className="pointer-events-none fixed right-4 top-4 z-[60] flex w-[calc(100%-2rem)] max-w-sm flex-col gap-3"
 				aria-live="polite"
 				aria-atomic="true"
 			>
@@ -146,7 +145,7 @@ export default function ToastProvider({ children }: { children: React.ReactNode 
 					return (
 						<div
 							key={toast.id}
-							className={`pointer-events-auto rounded-sm border px-4 py-3 shadow-[0_0_30px_rgba(0,0,0,0.5)] backdrop-blur-md ${card}`}
+							className={`pointer-events-auto rounded-2xl border px-4 py-3.5 shadow-[0_18px_50px_rgba(0,0,0,0.5)] backdrop-blur-md ${card}`}
 							role="status"
 						>
 							<div className="flex items-start gap-3">
@@ -154,13 +153,15 @@ export default function ToastProvider({ children }: { children: React.ReactNode 
 								<div className="min-w-0 flex-1">
 									<p className="text-sm font-bold text-neutral-100">{toast.title}</p>
 									{toast.message ? (
-										<p className="mt-1 text-xs text-neutral-300">{toast.message}</p>
+										<p className="mt-1 text-xs leading-relaxed text-neutral-300">
+											{toast.message}
+										</p>
 									) : null}
 								</div>
 								<button
 									type="button"
 									onClick={() => removeToast(toast.id)}
-									className="rounded-sm border border-neutral-700 bg-neutral-900/50 p-1 text-neutral-400 transition-colors hover:text-white cursor-pointer"
+									className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-neutral-700/80 bg-neutral-900/50 text-neutral-400 transition-colors hover:border-neutral-500 hover:text-white"
 									aria-label="Dismiss toast"
 								>
 									<FaXmark className="h-3.5 w-3.5" />

@@ -8,11 +8,15 @@ export default function GoBackUp() {
 
 	useEffect(() => {
 		const handleScroll = () => {
-			console.log("Scroll position:", window.scrollY);
 			setCurrentScrollY(window.scrollY);
 		};
 
-		window.addEventListener("scroll", handleScroll);
+		handleScroll();
+		window.addEventListener("scroll", handleScroll, { passive: true });
+
+		return () => {
+			window.removeEventListener("scroll", handleScroll);
+		};
 	}, []);
 
 	if (currentScrollY < 1000) {
@@ -21,7 +25,7 @@ export default function GoBackUp() {
 
 	return (
 		<button
-			className="flex h-11 w-11 items-center justify-center rounded-full bg-black/80 backdrop-blur-md border border-neutral-700 text-neutral-300 hover:text-white hover:border-neutral-400 transition-all duration-300 shadow-[0_0_20px_rgba(0,0,0,0.5)] cursor-pointer"
+			className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-neutral-700 bg-black/80 text-neutral-300 shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md transition-all duration-300 hover:-translate-y-0.5 hover:border-neutral-400 hover:text-white"
 			aria-label="Go back to top"
 			onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
 		>

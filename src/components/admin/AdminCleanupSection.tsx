@@ -45,27 +45,26 @@ export default function AdminCleanupSection() {
 	};
 
 	return (
-		<section className="mt-8 p-5 bg-amber-950/10 border border-amber-900/40 rounded-sm">
-			<div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-5">
+		<section className="mt-6 rounded-2xl border border-amber-900/30 bg-amber-950/10 p-5 sm:p-6">
+			<div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
 				<div className="max-w-2xl">
-					<p className="text-[10px] font-bold uppercase tracking-widest text-amber-400 mb-2 flex items-center gap-2">
+					<p className="mb-2 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-amber-400">
 						<FaClockRotateLeft /> Data cleanup
 					</p>
-					<h3 className="text-lg sm:text-xl font-black tracking-tighter uppercase text-neutral-100">
+					<h3 className="text-lg font-black uppercase tracking-tight text-neutral-100 sm:text-xl">
 						Delete stale activity and notifications
 					</h3>
-					<p className="mt-2 text-sm text-neutral-400 leading-relaxed">
+					<p className="mt-2 text-sm leading-relaxed text-neutral-400">
 						Remove activity events and notifications older than{" "}
-						{ADMIN_CLEANUP_RETENTION_DAYS}
-						days to keep the admin dataset small. This is permanent and only affects
-						historical records, not current user data.
+						{ADMIN_CLEANUP_RETENTION_DAYS} days to keep the admin dataset small. This is
+						permanent and only affects historical records, not current user data.
 					</p>
 				</div>
 
 				<button
 					onClick={handleCleanup}
 					disabled={loading}
-					className="inline-flex items-center justify-center gap-3 px-6 py-3 rounded-sm bg-red-950/40 text-red-200 font-bold text-sm uppercase tracking-widest border border-red-900 hover:bg-red-900/50 hover:border-red-600 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
+					className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-3 rounded-full border border-red-800/70 bg-red-950/40 px-6 py-3 text-sm font-bold uppercase tracking-[0.14em] text-red-200 transition-all duration-300 hover:border-red-500/60 hover:bg-red-900/50 disabled:cursor-not-allowed disabled:opacity-50"
 				>
 					{loading ? (
 						<span className="h-4 w-4 rounded-full border-2 border-current border-t-transparent animate-spin" />

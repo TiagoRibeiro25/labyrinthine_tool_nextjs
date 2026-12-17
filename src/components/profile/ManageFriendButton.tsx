@@ -58,21 +58,21 @@ export default function ManageFriendButton({
 
 	let icon = null;
 	const baseStyles =
-		"flex items-center justify-center gap-2 px-3 py-2 sm:px-4 sm:py-2 rounded-sm font-bold text-[10px] sm:text-xs uppercase tracking-widest border transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed";
+		"inline-flex cursor-pointer items-center justify-center gap-2 rounded-full px-3 py-2 sm:px-4 sm:py-2 font-bold text-[10px] sm:text-xs uppercase tracking-[0.14em] border transition-all duration-300 disabled:cursor-not-allowed disabled:opacity-50";
 	let colorStyles = "";
 
 	if (action === "accept") {
-		icon = <FaCheck className="w-3 h-3 sm:w-4 sm:h-4" />;
+		icon = <FaCheck className="h-3 w-3 sm:h-4 sm:w-4" />;
 		colorStyles =
-			"bg-neutral-900 border-neutral-700 text-emerald-500 hover:bg-neutral-800 hover:border-emerald-500 hover:text-emerald-400 shadow-[0_0_10px_rgba(16,185,129,0.05)]";
+			"border-emerald-700/50 bg-emerald-950/30 text-emerald-300 hover:border-emerald-500/70 hover:bg-emerald-900/40 hover:text-emerald-200";
 	} else if (action === "reject") {
-		icon = <FaXmark className="w-3 h-3 sm:w-4 sm:h-4" />;
+		icon = <FaXmark className="h-3 w-3 sm:h-4 sm:w-4" />;
 		colorStyles =
-			"bg-neutral-900/50 border-neutral-800 text-red-500 hover:bg-red-950/30 hover:border-red-900 hover:text-red-400";
+			"border-neutral-800 bg-black/25 text-red-400 hover:border-red-900 hover:bg-red-950/40 hover:text-red-300";
 	} else if (action === "remove") {
-		icon = <FaUserXmark className="w-3 h-3 sm:w-4 sm:h-4" />;
+		icon = <FaUserXmark className="h-3 w-3 sm:h-4 sm:w-4" />;
 		colorStyles =
-			"bg-neutral-900/50 border-neutral-800 text-red-500 hover:bg-red-950/30 hover:border-red-900 hover:text-red-400";
+			"border-neutral-800 bg-black/25 text-red-400 hover:border-red-900 hover:bg-red-950/40 hover:text-red-300";
 	}
 
 	if (action === "remove") {
@@ -85,7 +85,7 @@ export default function ManageFriendButton({
 					title={action.charAt(0).toUpperCase() + action.slice(1)}
 				>
 					{loading ? (
-						<span className="animate-spin h-3 w-3 sm:h-4 sm:w-4 border-2 border-current border-t-transparent rounded-full shrink-0" />
+						<span className="h-3 w-3 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent sm:h-4 sm:w-4" />
 					) : (
 						icon
 					)}
@@ -94,30 +94,40 @@ export default function ManageFriendButton({
 
 				{isRemoveModalOpen &&
 					createPortal(
-						<div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+						<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
 							<div
 								ref={removeModalRef}
-								className="w-full max-w-sm bg-neutral-950 border border-neutral-800 border-t-4 border-t-red-900 p-6 sm:p-8 shadow-2xl relative text-center"
+								className="relative w-full max-w-sm overflow-hidden rounded-3xl border border-neutral-800 bg-[linear-gradient(150deg,rgba(10,13,15,0.98),rgba(24,16,16,0.96))] p-6 text-center shadow-[0_24px_80px_rgba(0,0,0,0.7)] sm:p-8"
 							>
+								<div
+									aria-hidden
+									className="pointer-events-none absolute -top-20 left-1/2 h-40 w-64 -translate-x-1/2 rounded-full bg-red-500/10 blur-3xl"
+								/>
+
 								<button
 									onClick={closeRemoveModal}
-									className="absolute top-4 right-4 text-neutral-500 hover:text-neutral-300 transition-colors cursor-pointer"
+									className="absolute right-4 top-4 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-neutral-800 bg-black/40 text-neutral-400 transition-colors hover:border-neutral-600 hover:text-neutral-100"
+									aria-label="Close remove friend confirmation"
 								>
-									<FaXmark className="w-6 h-6" />
+									<FaXmark className="h-4 w-4" />
 								</button>
 
-								<h2 className="text-xl font-black tracking-widest text-neutral-200 uppercase mb-4 mt-2">
+								<span className="relative mx-auto mb-5 inline-flex items-center rounded-full border border-red-900/50 bg-red-950/40 px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-red-300/90">
+									Remove friend
+								</span>
+
+								<h2 className="relative mb-3 text-xl font-black uppercase tracking-tight text-neutral-100 sm:text-2xl">
 									Remove Friend?
 								</h2>
 
-								<p className="text-sm text-neutral-400 font-medium tracking-wide mb-8">
+								<p className="relative mb-8 text-sm leading-relaxed text-neutral-400">
 									Are you sure you want to remove this friend?
 								</p>
 
-								<div className="flex gap-4">
+								<div className="relative flex gap-3">
 									<button
 										onClick={closeRemoveModal}
-										className="flex-1 px-6 py-3 rounded-sm bg-neutral-900/50 text-neutral-400 font-bold text-sm uppercase tracking-widest border border-neutral-800 hover:bg-neutral-800 hover:text-neutral-200 transition-all duration-300 cursor-pointer"
+										className="flex-1 cursor-pointer rounded-full border border-neutral-700 bg-black/35 px-5 py-3 text-sm font-bold uppercase tracking-[0.14em] text-neutral-300 transition-all duration-300 hover:border-neutral-500 hover:bg-neutral-900 hover:text-neutral-100"
 									>
 										Keep
 									</button>
@@ -127,7 +137,7 @@ export default function ManageFriendButton({
 											handleAction();
 										}}
 										disabled={loading}
-										className="flex-1 px-6 py-3 rounded-sm bg-red-950 text-red-200 font-bold text-sm uppercase tracking-widest border border-red-900 hover:bg-red-900 hover:border-red-500 transition-all duration-300 shadow-[0_0_10px_rgba(220,38,38,0.1)] hover:shadow-[0_0_20px_rgba(220,38,38,0.2)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+										className="flex-1 cursor-pointer rounded-full border border-red-800/70 bg-red-950/60 px-5 py-3 text-sm font-bold uppercase tracking-[0.14em] text-red-200 transition-all duration-300 hover:border-red-500/60 hover:bg-red-900/70 disabled:cursor-not-allowed disabled:opacity-50"
 									>
 										Remove
 									</button>
@@ -148,7 +158,7 @@ export default function ManageFriendButton({
 			title={action.charAt(0).toUpperCase() + action.slice(1)}
 		>
 			{loading ? (
-				<span className="animate-spin h-3 w-3 sm:h-4 sm:w-4 border-2 border-current border-t-transparent rounded-full shrink-0" />
+				<span className="h-3 w-3 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent sm:h-4 sm:w-4" />
 			) : (
 				icon
 			)}

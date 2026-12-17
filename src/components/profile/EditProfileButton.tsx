@@ -1,5 +1,6 @@
 "use client";
 
+import { FaPenToSquare } from "react-icons/fa6";
 import { useDisclosure } from "../../hooks/useDisclosure";
 import EditProfileModal from "./EditProfileModal";
 import type { EditProfileInitialData } from "./EditProfileData";
@@ -15,8 +16,9 @@ export default function EditProfileButton({ initialData }: EditProfileButtonProp
 		<>
 			<button
 				onClick={open}
-				className="w-full flex items-center justify-center gap-2 px-6 py-3 rounded-sm bg-neutral-800 text-neutral-200 font-bold text-sm uppercase tracking-widest border border-neutral-600 hover:bg-neutral-700 hover:border-neutral-400 transition-all duration-300 shadow-[0_0_10px_rgba(255,255,255,0.05)] cursor-pointer"
+				className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-neutral-700 bg-black/35 px-6 py-3 text-sm font-bold uppercase tracking-[0.14em] text-neutral-200 transition-all duration-300 hover:-translate-y-0.5 hover:border-neutral-500 hover:bg-neutral-900 hover:text-white"
 			>
+				<FaPenToSquare className="h-3.5 w-3.5" />
 				Edit Profile
 			</button>
 

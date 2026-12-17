@@ -67,7 +67,7 @@ export default function RealtimeStatusBadge({
 			<button
 				type="button"
 				onClick={onReconnect}
-				className={`inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest ${styles.textClassName} hover:text-neutral-100 transition-colors cursor-pointer`}
+				className={`inline-flex cursor-pointer items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] transition-colors hover:text-neutral-100 ${styles.textClassName}`}
 				aria-label="Reconnect realtime updates"
 			>
 				{content}
@@ -77,7 +77,7 @@ export default function RealtimeStatusBadge({
 
 	return (
 		<div
-			className={`inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest ${styles.textClassName}`}
+			className={`inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] ${styles.textClassName}`}
 			aria-live="polite"
 		>
 			{content}

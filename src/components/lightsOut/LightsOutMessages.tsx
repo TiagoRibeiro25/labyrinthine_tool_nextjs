@@ -18,42 +18,42 @@ export function LightsOutMessages({
 	return (
 		<>
 			{isWon && (
-				<div className="mb-6 p-4 bg-linear-to-r from-green-950/50 to-emerald-950/50 border border-green-500/60 rounded-lg text-center win-message backdrop-blur-sm">
-					<p className="text-green-400 font-bold text-xl tracking-widest uppercase">
+				<div className="animate-win-celebration mb-6 w-full rounded-2xl border border-emerald-500/40 bg-emerald-950/40 p-4 text-center backdrop-blur-sm">
+					<p className="text-lg font-bold uppercase tracking-[0.14em] text-emerald-300">
 						✓ All Lights On!
 					</p>
-					<p className="text-green-300 text-xs mt-2 font-bold uppercase tracking-widest">
+					<p className="mt-1.5 text-xs font-bold uppercase tracking-[0.14em] text-emerald-300/80">
 						{moves} moves in {formatDuration(elapsedMs)}
 					</p>
 				</div>
 			)}
 
 			{isWon && saveState === "saved" && (
-				<p className="mt-4 text-[10px] uppercase tracking-widest font-bold text-emerald-500">
+				<p className="mt-4 text-[10px] font-bold uppercase tracking-[0.14em] text-emerald-400">
 					Personal best saved to your profile.
 				</p>
 			)}
 
 			{isWon && saveState === "not-best" && (
-				<p className="mt-4 text-[10px] uppercase tracking-widest font-bold text-neutral-500">
+				<p className="mt-4 text-[10px] font-bold uppercase tracking-[0.14em] text-neutral-500">
 					Run completed, but it did not beat your personal best.
 				</p>
 			)}
 
 			{isWon && saveState === "signin" && (
-				<p className="mt-4 text-[10px] uppercase tracking-widest font-bold text-amber-500">
+				<p className="mt-4 text-[10px] font-bold uppercase tracking-[0.14em] text-amber-400">
 					Sign in to save puzzle scores.
 				</p>
 			)}
 
 			{isWon && saveState === "error" && (
-				<p className="mt-4 text-[10px] uppercase tracking-widest font-bold text-red-500">
+				<p className="mt-4 text-[10px] font-bold uppercase tracking-[0.14em] text-red-400">
 					Could not save this run.
 				</p>
 			)}
 
 			{!signedIn && (
-				<p className="mt-2 text-[10px] uppercase tracking-widest font-bold text-neutral-600">
+				<p className="mt-2 text-[10px] font-bold uppercase tracking-[0.14em] text-neutral-600">
 					Guest mode active.
 				</p>
 			)}

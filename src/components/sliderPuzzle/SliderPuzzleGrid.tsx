@@ -1,4 +1,3 @@
-import { SLIDER_PUZZLE_GRID_SIZE } from "../../constants/slider-puzzle";
 import { SliderPuzzleTile } from "./SliderPuzzleTile";
 
 interface SliderPuzzleGridProps {
@@ -17,12 +16,7 @@ export function SliderPuzzleGrid({
 	onTileClick,
 }: SliderPuzzleGridProps) {
 	return (
-		<div
-			className="grid gap-2 bg-neutral-900/80 p-3 rounded-lg border border-neutral-700 shadow-[inset_0_2px_8px_rgba(0,0,0,0.6)] backdrop-blur-sm"
-			style={{
-				gridTemplateColumns: `repeat(${SLIDER_PUZZLE_GRID_SIZE}, minmax(0, 1fr))`,
-			}}
-		>
+		<div className="grid w-full max-w-xs grid-cols-3 gap-2 rounded-2xl border border-neutral-800 bg-neutral-950/70 p-2.5 shadow-[inset_0_2px_8px_rgba(0,0,0,0.35)] backdrop-blur-sm sm:max-w-sm sm:gap-2.5 sm:p-3">
 			{tiles.map((tile, index) => (
 				<SliderPuzzleTile
 					key={index}

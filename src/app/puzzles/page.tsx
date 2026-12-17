@@ -7,76 +7,101 @@ export const metadata: Metadata = {
 	description: "Choose a puzzle to practice.",
 };
 
+const puzzleCards = [
+	{
+		href: "/puzzles/slider-puzzle",
+		title: "Slider Puzzle",
+		description: "Arrange the numbered tiles in order as fast as you can.",
+		icon: FaPuzzlePiece,
+		accent: "text-cyan-300",
+		ring: "hover:border-cyan-500/40 hover:shadow-[0_18px_50px_rgba(34,211,238,0.08)]",
+		iconBg: "border-cyan-500/25 bg-cyan-950/30",
+	},
+	{
+		href: "/puzzles/lights-out",
+		title: "Lights Out",
+		description: "Toggle adjacent squares until every light is on.",
+		icon: FaLightbulb,
+		accent: "text-amber-300",
+		ring: "hover:border-amber-500/40 hover:shadow-[0_18px_50px_rgba(245,158,11,0.08)]",
+		iconBg: "border-amber-500/25 bg-amber-950/30",
+	},
+	{
+		href: "/puzzles/paitings",
+		title: "Manor Paintings",
+		description: "Log portrait order for the Manor wall puzzle, no memorization needed.",
+		icon: FaPuzzlePiece,
+		accent: "text-emerald-300",
+		ring: "hover:border-emerald-500/40 hover:shadow-[0_18px_50px_rgba(16,185,129,0.08)]",
+		iconBg: "border-emerald-500/25 bg-emerald-950/30",
+	},
+];
+
 export default function PuzzlesPage() {
 	return (
-		<main className="min-h-screen text-neutral-200 selection:bg-neutral-800/50 selection:text-neutral-200 flex flex-col items-center py-8 sm:py-12 px-4 sm:px-6 relative z-10">
-			<div className="w-full max-w-5xl mb-6 sm:mb-8 flex justify-start">
+		<main className="relative z-10 flex min-h-screen flex-col items-center px-4 py-8 text-neutral-200 selection:bg-neutral-800/50 selection:text-neutral-200 sm:px-6 sm:py-12">
+			<div className="mb-6 flex w-full max-w-5xl justify-start sm:mb-8">
 				<Link
 					href="/"
-					className="group flex items-center gap-2 px-4 py-2 rounded-full bg-neutral-900 text-neutral-300 font-semibold text-[11px] uppercase tracking-[0.16em] border border-neutral-700 hover:bg-neutral-800 hover:text-neutral-100 hover:border-neutral-500 transition-all duration-300"
+					className="group inline-flex items-center gap-2 rounded-full border border-neutral-700 bg-black/35 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-neutral-300 transition-all duration-300 hover:border-neutral-500 hover:text-neutral-100"
 				>
-					<FaArrowLeft className="group-hover:-translate-x-1 transition-transform" />
+					<FaArrowLeft className="transition-transform group-hover:-translate-x-1" />
 					Back to Home
 				</Link>
 			</div>
-			<div className="max-w-5xl w-full flex flex-col items-center text-center gap-8 sm:gap-10 rounded-3xl border border-neutral-800/80 bg-[linear-gradient(145deg,rgba(8,10,14,0.95),rgba(16,25,32,0.9))] shadow-[0_24px_80px_rgba(0,0,0,0.45)] p-5 sm:p-8 lg:p-10">
-				<h1 className="text-4xl sm:text-5xl md:text-6xl font-black tracking-tight mb-2 text-neutral-100 uppercase">
-					Puzzles
-				</h1>
 
-				<p className="max-w-2xl mx-auto text-base sm:text-lg text-neutral-400 font-medium tracking-wide">
-					Select a puzzle type to practice.
-				</p>
+			<div className="w-full max-w-5xl rounded-3xl border border-neutral-800/80 bg-[linear-gradient(145deg,rgba(8,11,13,0.95),rgba(20,27,25,0.9))] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.45)] sm:p-8 lg:p-10">
+				<header className="mx-auto max-w-2xl text-center">
+					<span className="inline-flex items-center gap-2 rounded-full border border-neutral-700 bg-black/35 px-4 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-neutral-300 sm:text-xs">
+						<FaPuzzlePiece className="h-3.5 w-3.5 text-emerald-300" />
+						Practice Tools
+					</span>
+					<h1 className="mt-4 text-3xl font-black uppercase tracking-tight text-neutral-100 sm:text-5xl">
+						Puzzles
+					</h1>
+					<p className="mt-3 text-sm font-medium tracking-wide text-neutral-400 sm:text-base">
+						Train outside runs with dedicated puzzle tools and compare your best results
+						on the leaderboards.
+					</p>
+				</header>
 
-				<div className="w-full mt-2 sm:mt-4">
-					<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 w-full">
-						<Link
-							href="/puzzles/slider-puzzle"
-							prefetch={true}
-							className="group flex flex-col items-center justify-center gap-4 px-8 py-7 rounded-2xl bg-neutral-900/75 text-neutral-100 border border-neutral-700 hover:bg-neutral-800 hover:border-neutral-400 transition-all duration-300 shadow-[0_0_20px_rgba(255,255,255,0.05)] hover:shadow-[0_0_40px_rgba(255,255,255,0.15)] hover:-translate-y-1 w-full"
-						>
-							<FaPuzzlePiece className="w-12 h-12 text-neutral-400 group-hover:text-white group-hover:scale-110 transition-all duration-300" />
-							<span className="font-bold text-xl uppercase tracking-widest">
-								Slider Puzzle
-							</span>
-						</Link>
-
-						<Link
-							href="/puzzles/lights-out"
-							prefetch={true}
-							className="group flex flex-col items-center justify-center gap-4 px-8 py-7 rounded-2xl bg-neutral-900/75 text-neutral-100 border border-neutral-700 hover:bg-neutral-800 hover:border-neutral-400 transition-all duration-300 shadow-[0_0_20px_rgba(255,255,255,0.05)] hover:shadow-[0_0_40px_rgba(255,255,255,0.15)] hover:-translate-y-1 w-full"
-						>
-							<FaLightbulb className="w-12 h-12 text-neutral-400 group-hover:text-white group-hover:scale-110 transition-all duration-300" />
-							<span className="font-bold text-xl uppercase tracking-widest">
-								Lights Out
-							</span>
-						</Link>
-
-						<Link
-							href="/puzzles/paitings"
-							prefetch={true}
-							className="group flex flex-col items-center justify-center gap-3 px-8 py-7 rounded-2xl bg-neutral-900/75 text-neutral-100 border border-neutral-700 hover:bg-neutral-800 hover:border-emerald-400/60 transition-all duration-300 shadow-[0_0_20px_rgba(255,255,255,0.05)] hover:shadow-[0_0_40px_rgba(255,255,255,0.15)] hover:-translate-y-1 w-full"
-						>
-							<FaPuzzlePiece className="w-12 h-12 text-neutral-400 group-hover:text-emerald-300 group-hover:scale-110 transition-all duration-300" />
-							<span className="font-bold text-xl uppercase tracking-widest text-center">
-								Manor Paintings
-							</span>
-							<span className="max-w-xs text-center text-xs font-medium leading-relaxed text-neutral-500 group-hover:text-neutral-400">
-								Log portrait order for the Manor wall puzzle, no memorization needed.
-							</span>
-						</Link>
-					</div>
-
-					<Link
-						href="/puzzles/leaderboard"
-						className="mt-6 group flex items-center justify-center gap-3 px-6 py-4 rounded-2xl bg-neutral-900/60 text-neutral-100 border border-neutral-800 hover:bg-neutral-800 hover:border-yellow-400/50 transition-all duration-300 shadow-[0_0_24px_rgba(255,255,255,0.06)] hover:shadow-[0_0_44px_rgba(255,255,255,0.14)] w-full"
-					>
-						<FaTrophy className="w-6 h-6 text-neutral-400 group-hover:text-yellow-400 transition-colors" />
-						<span className="font-black text-sm sm:text-base uppercase tracking-[0.2em] text-center">
-							Puzzle Leaderboards
-						</span>
-					</Link>
+				<div className="mt-8 grid w-full grid-cols-1 gap-4 sm:mt-10 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
+					{puzzleCards.map((card) => {
+						const Icon = card.icon;
+						return (
+							<Link
+								key={card.href}
+								href={card.href}
+								prefetch={true}
+								className={`group flex flex-col items-center justify-center gap-3 rounded-2xl border border-neutral-800 bg-black/35 px-6 py-7 text-center text-neutral-100 transition-all duration-300 hover:-translate-y-1 hover:bg-neutral-900/70 ${card.ring}`}
+							>
+								<span
+									className={`flex h-14 w-14 items-center justify-center rounded-2xl border ${card.iconBg}`}
+								>
+									<Icon
+										className={`h-7 w-7 transition-transform duration-300 group-hover:scale-110 ${card.accent}`}
+									/>
+								</span>
+								<span className="text-lg font-black uppercase tracking-[0.12em]">
+									{card.title}
+								</span>
+								<span className="text-xs font-medium leading-relaxed text-neutral-400">
+									{card.description}
+								</span>
+							</Link>
+						);
+					})}
 				</div>
+
+				<Link
+					href="/puzzles/leaderboard"
+					className="group mt-5 flex w-full items-center justify-center gap-3 rounded-2xl border border-neutral-800 bg-black/30 px-6 py-4 text-neutral-100 transition-all duration-300 hover:border-amber-500/40 hover:bg-neutral-900/70"
+				>
+					<FaTrophy className="h-5 w-5 text-neutral-400 transition-colors group-hover:text-amber-300" />
+					<span className="text-center text-sm font-black uppercase tracking-[0.18em] sm:text-base">
+						Puzzle Leaderboards
+					</span>
+				</Link>
 			</div>
 		</main>
 	);

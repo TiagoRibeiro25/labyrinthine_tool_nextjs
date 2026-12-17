@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { FaMagnifyingGlass } from "react-icons/fa6";
+import { FaArrowLeft, FaMagnifyingGlass } from "react-icons/fa6";
 import { useDebounce } from "use-debounce";
 import { useApi } from "../../hooks/useApi";
 import { getUserAvatarUrl } from "../../lib/avatar";
@@ -46,8 +46,9 @@ export default function SearchPage() {
 				<div className="mb-6">
 					<Link
 						href="/dashboard"
-						className="inline-flex items-center gap-2 rounded-full border border-neutral-700 bg-black/35 px-4 py-2 text-[11px] uppercase tracking-[0.16em] font-semibold text-neutral-300 hover:border-neutral-500 hover:text-neutral-100 transition-colors"
+						className="group inline-flex items-center gap-2 rounded-full border border-neutral-700 bg-black/35 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-neutral-300 transition-colors hover:border-neutral-500 hover:text-neutral-100"
 					>
+						<FaArrowLeft className="transition-transform group-hover:-translate-x-0.5" />
 						Return to Safehouse
 					</Link>
 				</div>
@@ -70,33 +71,33 @@ export default function SearchPage() {
 						placeholder="Type a username..."
 						value={searchQuery}
 						onChange={(e) => setSearchQuery(e.target.value)}
-						className="w-full bg-neutral-900/50 border-2 border-neutral-800 text-neutral-100 pl-12 pr-4 py-4 rounded-sm focus:outline-none focus:border-neutral-500 focus:bg-neutral-900 transition-all font-medium tracking-wide placeholder:text-neutral-600 shadow-[inset_0_2px_10px_rgba(0,0,0,0.8)]"
+						className="w-full rounded-2xl border border-neutral-800 bg-neutral-950/70 py-4 pl-12 pr-4 font-medium tracking-wide text-neutral-100 shadow-[inset_0_2px_10px_rgba(0,0,0,0.5)] transition-all placeholder:text-neutral-600 focus:border-neutral-500 focus:bg-neutral-900/80 focus:outline-none focus:ring-2 focus:ring-neutral-500/15"
 						autoFocus
 					/>
 				</div>
 
 				<div className="flex-1 min-h-75">
 					{loading && (
-						<div className="w-full h-full flex flex-col items-center justify-center space-y-4 py-12">
+						<div className="flex h-full w-full flex-col items-center justify-center space-y-4 py-12">
 							<span className="relative flex h-4 w-4">
-								<span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-neutral-400 opacity-75"></span>
-								<span className="relative inline-flex rounded-full h-4 w-4 bg-neutral-300"></span>
+								<span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-neutral-400 opacity-75"></span>
+								<span className="relative inline-flex h-4 w-4 rounded-full bg-neutral-300"></span>
 							</span>
-							<span className="text-xs text-neutral-500 font-bold uppercase tracking-widest">
+							<span className="text-xs font-bold uppercase tracking-[0.16em] text-neutral-500">
 								Scanning the maze...
 							</span>
 						</div>
 					)}
 
 					{error && !loading && (
-						<div className="w-full text-center py-10 text-red-500 text-sm font-bold uppercase tracking-widest">
+						<div className="w-full rounded-2xl border border-red-900/60 bg-red-950/30 px-4 py-6 text-center text-sm font-bold uppercase tracking-[0.14em] text-red-400">
 							{error}
 						</div>
 					)}
 
 					{!loading && !error && results.length === 0 && debouncedQuery && (
-						<div className="w-full text-center py-12 border border-dashed border-neutral-800 rounded-2xl">
-							<p className="text-neutral-500 font-medium italic">
+						<div className="w-full rounded-2xl border border-dashed border-neutral-800 bg-black/20 py-12 text-center">
+							<p className="font-medium italic text-neutral-500">
 								No survivors found matching &quot;
 								{debouncedQuery}&quot;.
 							</p>
@@ -109,29 +110,29 @@ export default function SearchPage() {
 								<Link
 									key={user.id}
 									href={`/profile/${user.username}`}
-									className="group flex items-center gap-4 p-4 bg-neutral-900/40 border border-neutral-800 rounded-2xl hover:bg-neutral-800 hover:border-neutral-500 transition-all duration-300"
+									className="group flex items-center gap-4 rounded-2xl border border-neutral-800 bg-black/30 p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-neutral-600 hover:bg-neutral-900/60"
 								>
-									<div className="relative w-12 h-12 shrink-0 border border-black shadow-md overflow-hidden bg-neutral-950">
+									<div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full border border-neutral-700 bg-neutral-950 shadow-md">
 										<Image
 											src={getUserAvatarUrl(user)}
 											alt={user.username}
 											fill
-											className="object-cover group-hover:scale-110 transition-transform duration-500"
+											className="object-cover transition-transform duration-500 group-hover:scale-110"
 											sizes="200px"
 										/>
 									</div>
-									<div className="flex flex-col min-w-0">
+									<div className="flex min-w-0 flex-col">
 										<div className="flex items-center gap-2">
-											<span className="text-neutral-200 font-bold truncate group-hover:text-white transition-colors">
+											<span className="truncate font-bold text-neutral-200 transition-colors group-hover:text-white">
 												{user.username}
 											</span>
 											{user.isAdministrator && (
-												<span className="px-1.5 py-0.5 bg-red-950/50 text-red-400 text-[9px] font-bold uppercase tracking-widest border border-red-900/50 rounded-sm shrink-0">
+												<span className="shrink-0 rounded-full border border-red-900/50 bg-red-950/50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.14em] text-red-400">
 													Admin
 												</span>
 											)}
 										</div>
-										<span className="text-[10px] text-neutral-500 uppercase tracking-widest font-semibold mt-0.5 group-hover:text-neutral-400 transition-colors">
+										<span className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-neutral-500 transition-colors group-hover:text-neutral-400">
 											View Profile &rarr;
 										</span>
 									</div>

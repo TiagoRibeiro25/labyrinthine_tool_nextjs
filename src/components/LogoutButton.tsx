@@ -12,9 +12,9 @@ export default function LogoutButton() {
 			<button
 				type="button"
 				onClick={open}
-				className="group inline-flex items-center justify-center gap-3 px-6 py-3 rounded-sm bg-neutral-900/50 text-neutral-400 font-bold text-sm uppercase tracking-widest border border-neutral-800 hover:bg-neutral-800 hover:text-neutral-100 hover:border-neutral-500 transition-all duration-300 shadow-[0_0_10px_rgba(255,255,255,0.02)] hover:shadow-[0_0_20px_rgba(255,255,255,0.1)] w-full sm:w-auto cursor-pointer"
+				className="group inline-flex w-full cursor-pointer items-center justify-center gap-3 rounded-full border border-neutral-700 bg-black/35 px-6 py-3 text-sm font-bold uppercase tracking-[0.14em] text-neutral-300 transition-all duration-300 hover:border-red-500/50 hover:bg-red-950/30 hover:text-red-200 sm:w-auto"
 			>
-				<FaArrowRightFromBracket className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+				<FaArrowRightFromBracket className="h-4 w-4 transition-transform group-hover:translate-x-1" />
 				Logout
 			</button>
 

@@ -418,15 +418,15 @@ export default function ProfileCommentsSection({
 
 	return (
 		<>
-			<section className="mt-6 sm:mt-8 bg-black/45 border border-neutral-800 px-3 py-4 sm:p-5 rounded-none sm:rounded-xl -mx-4 sm:mx-0 text-left">
-				<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-neutral-800/60 pb-3 mb-4">
+			<section className="mt-6 rounded-2xl border border-neutral-800/80 bg-black/35 px-4 py-5 text-left sm:mt-8 sm:p-6">
+				<div className="mb-4 flex flex-col gap-3 border-b border-neutral-800/60 pb-4 sm:flex-row sm:items-center sm:justify-between">
 					<div>
-						<h3 className="text-xs font-bold text-neutral-500 uppercase tracking-[0.18em]">
+						<h3 className="text-xs font-bold uppercase tracking-[0.18em] text-neutral-400">
 							Profile Wall
 						</h3>
-						<p className="text-[11px] text-neutral-500 mt-1">{wallPolicyLabel}</p>
+						<p className="mt-1 text-[11px] text-neutral-500">{wallPolicyLabel}</p>
 					</div>
-					<label className="text-xs font-bold text-neutral-500 uppercase tracking-widest flex items-center gap-2">
+					<label className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-neutral-500">
 						Sort
 						<select
 							value={sort}
@@ -434,7 +434,7 @@ export default function ProfileCommentsSection({
 								setPage(1);
 								setSort(event.target.value as "newest" | "top");
 							}}
-							className="bg-neutral-900 border border-neutral-700 text-neutral-200 px-2 py-1 rounded-md"
+							className="rounded-full border border-neutral-700 bg-neutral-950/70 px-3 py-1.5 text-xs font-semibold normal-case tracking-normal text-neutral-200 focus:border-neutral-500 focus:outline-none"
 						>
 							<option value="newest">Newest</option>
 							<option value="top">Top liked</option>
@@ -443,23 +443,23 @@ export default function ProfileCommentsSection({
 				</div>
 
 				{isLoggedIn && policy.canCurrentUserComment ? (
-					<form onSubmit={handleSubmitComment} className="space-y-2 mb-5">
+					<form onSubmit={handleSubmitComment} className="mb-5 space-y-2">
 						<textarea
 							value={content}
 							onChange={(event) => setContent(event.target.value)}
 							maxLength={COMMENT_MAX_LENGTH}
 							rows={3}
 							placeholder="Leave a note on this profile wall..."
-							className="w-full resize-none bg-neutral-900/60 border border-neutral-800 text-neutral-100 px-3 sm:px-4 py-3 rounded-lg focus:outline-none focus:border-neutral-500"
+							className="w-full resize-none rounded-2xl border border-neutral-800 bg-neutral-950/60 px-3 py-3 text-neutral-100 placeholder:text-neutral-600 transition-colors focus:border-neutral-500 focus:outline-none focus:ring-2 focus:ring-neutral-500/15 sm:px-4"
 						/>
-						<div className="flex items-center justify-between">
-							<p className="text-[10px] text-neutral-600 font-bold uppercase tracking-widest">
+						<div className="flex items-center justify-between gap-3">
+							<p className="text-[10px] font-bold uppercase tracking-[0.14em] text-neutral-600">
 								{content.length}/{COMMENT_MAX_LENGTH}
 							</p>
 							<button
 								type="submit"
 								disabled={createCommentLoading}
-								className="px-4 py-2 rounded-lg bg-neutral-800 text-neutral-100 text-xs font-bold uppercase tracking-widest border border-neutral-600 hover:bg-neutral-700 hover:border-neutral-400 disabled:opacity-50 cursor-pointer"
+								className="cursor-pointer rounded-full border border-neutral-600 bg-neutral-100 px-4 py-2 text-xs font-bold uppercase tracking-[0.14em] text-neutral-950 transition-colors hover:border-white hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
 							>
 								{createCommentLoading ? "Posting..." : "Post Comment"}
 							</button>
@@ -474,7 +474,7 @@ export default function ProfileCommentsSection({
 				)}
 
 				{error && (
-					<div className="mb-4 p-3 border border-red-900 bg-red-950/40 text-red-200 text-xs">
+					<div className="mb-4 rounded-2xl border border-red-900/60 bg-red-950/40 px-4 py-3 text-xs text-red-200">
 						{error}
 					</div>
 				)}
@@ -499,15 +499,15 @@ export default function ProfileCommentsSection({
 							return (
 								<article
 									key={comment.id}
-									className={`p-3 sm:p-4 rounded-lg border ${
+									className={`rounded-2xl border p-3.5 sm:p-4 ${
 										comment.isPinned
-											? "bg-amber-950/15 border-amber-800/60"
-											: "bg-neutral-900/30 border-neutral-800"
+											? "border-amber-800/50 bg-amber-950/15"
+											: "border-neutral-800 bg-neutral-950/40"
 									}`}
 								>
 									<div className="flex items-start justify-between gap-3">
-										<div className="flex items-start gap-3 min-w-0">
-											<div className="w-9 h-9 rounded-md overflow-hidden border border-neutral-700 relative shrink-0">
+										<div className="flex min-w-0 items-start gap-3">
+											<div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full border border-neutral-700 bg-neutral-950">
 												<Image
 													src={avatarUrl}
 													alt={`${comment.author.username} avatar`}
@@ -517,38 +517,38 @@ export default function ProfileCommentsSection({
 												/>
 											</div>
 											<div className="min-w-0">
-												<div className="flex items-center gap-2 flex-wrap">
+												<div className="flex flex-wrap items-center gap-2">
 													<Link
 														href={`/profile/${comment.author.username}`}
-														className="text-sm font-bold text-neutral-100 hover:text-white"
+														className="text-sm font-bold text-neutral-100 transition-colors hover:text-white"
 													>
 														{comment.author.username}
 													</Link>
 													{comment.isPinned && (
-														<span className="text-[10px] font-bold uppercase tracking-widest text-amber-300">
+														<span className="rounded-full border border-amber-800/60 bg-amber-950/30 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-amber-300">
 															Pinned
 														</span>
 													)}
 													{comment.isHidden && isOwnProfile && (
-														<span className="text-[10px] font-bold uppercase tracking-widest text-red-300">
+														<span className="rounded-full border border-red-900/60 bg-red-950/30 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-red-300">
 															Hidden
 														</span>
 													)}
 												</div>
-												<p className="text-[11px] text-neutral-500 mt-1">
+												<p className="mt-1 text-[11px] text-neutral-500">
 													{formatTime(comment.createdAt)}
 													{comment.isEdited ? " · edited" : ""}
 												</p>
 											</div>
 										</div>
 
-										<div className="flex items-center gap-2 shrink-0">
+										<div className="flex shrink-0 items-center gap-2">
 											<button
 												onClick={() => void handleLikeToggle(comment)}
-												className={`text-[10px] font-bold uppercase tracking-widest px-2 py-1 border rounded-md cursor-pointer ${
+												className={`cursor-pointer rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] transition-colors ${
 													comment.currentUserLiked
-														? "text-emerald-300 border-emerald-700"
-														: "text-neutral-400 border-neutral-700"
+														? "border-emerald-700/60 bg-emerald-950/30 text-emerald-300"
+														: "border-neutral-700 text-neutral-400 hover:border-neutral-500 hover:text-neutral-200"
 												}`}
 											>
 												Like {comment.likeCount}
@@ -556,7 +556,7 @@ export default function ProfileCommentsSection({
 										</div>
 									</div>
 
-									<p className="mt-3 text-sm text-neutral-200 leading-relaxed whitespace-pre-wrap">
+									<p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-neutral-200">
 										{comment.content}
 									</p>
 
@@ -564,7 +564,7 @@ export default function ProfileCommentsSection({
 										{comment.permissions.canEdit && (
 											<button
 												onClick={() => openEditModal(comment)}
-												className="text-[10px] font-bold uppercase tracking-widest px-2 py-1 border border-neutral-700 text-neutral-400 rounded-md hover:text-neutral-200 cursor-pointer"
+												className="cursor-pointer rounded-full border border-neutral-700 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-neutral-400 transition-colors hover:border-neutral-500 hover:text-neutral-200"
 											>
 												Edit
 											</button>
@@ -572,7 +572,7 @@ export default function ProfileCommentsSection({
 										{comment.permissions.canDelete && (
 											<button
 												onClick={() => openDeleteModal(comment.id)}
-												className="text-[10px] font-bold uppercase tracking-widest px-2 py-1 border border-red-800 text-red-300 rounded-md hover:text-red-200 cursor-pointer"
+												className="cursor-pointer rounded-full border border-red-800/70 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-red-300 transition-colors hover:border-red-600 hover:text-red-200"
 											>
 												Delete
 											</button>
@@ -580,7 +580,7 @@ export default function ProfileCommentsSection({
 										{comment.permissions.canPin && (
 											<button
 												onClick={() => void handlePin(comment.id)}
-												className="text-[10px] font-bold uppercase tracking-widest px-2 py-1 border border-amber-800 text-amber-300 rounded-md hover:text-amber-200 cursor-pointer"
+												className="cursor-pointer rounded-full border border-amber-800/70 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-amber-300 transition-colors hover:border-amber-600 hover:text-amber-200"
 											>
 												{comment.isPinned ? "Unpin" : "Pin"}
 											</button>
@@ -588,7 +588,7 @@ export default function ProfileCommentsSection({
 										{comment.permissions.canHide && (
 											<button
 												onClick={() => void handleHideToggle(comment)}
-												className="text-[10px] font-bold uppercase tracking-widest px-2 py-1 border border-neutral-700 text-neutral-300 rounded-md hover:text-white cursor-pointer"
+												className="cursor-pointer rounded-full border border-neutral-700 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-neutral-300 transition-colors hover:border-neutral-500 hover:text-white"
 											>
 												{comment.isHidden ? "Unhide" : "Hide"}
 											</button>
@@ -596,7 +596,7 @@ export default function ProfileCommentsSection({
 										{comment.permissions.canReport && (
 											<button
 												onClick={() => openReportModal(comment.id)}
-												className="text-[10px] font-bold uppercase tracking-widest px-2 py-1 border border-neutral-700 text-neutral-400 rounded-md hover:text-neutral-200 cursor-pointer"
+												className="cursor-pointer rounded-full border border-neutral-700 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-neutral-400 transition-colors hover:border-neutral-500 hover:text-neutral-200"
 											>
 												Report
 											</button>
@@ -608,22 +608,22 @@ export default function ProfileCommentsSection({
 					)}
 				</div>
 
-				<div className="mt-4 flex items-center justify-between">
-					<p className="text-[10px] text-neutral-600 font-bold uppercase tracking-widest">
+				<div className="mt-4 flex items-center justify-between gap-3">
+					<p className="text-[10px] font-bold uppercase tracking-[0.14em] text-neutral-600">
 						{pagination.totalItems} total comments
 					</p>
 					<div className="flex gap-2">
 						<button
 							onClick={() => setPage((prev) => Math.max(1, prev - 1))}
 							disabled={!pagination.hasPreviousPage || commentsLoading}
-							className="px-3 py-1 text-[10px] font-bold uppercase tracking-widest border border-neutral-700 text-neutral-300 rounded-md disabled:opacity-40"
+							className="cursor-pointer rounded-full border border-neutral-700 bg-black/30 px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-neutral-300 transition-colors hover:border-neutral-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
 						>
 							Prev
 						</button>
 						<button
 							onClick={() => setPage((prev) => prev + 1)}
 							disabled={!pagination.hasNextPage || commentsLoading}
-							className="px-3 py-1 text-[10px] font-bold uppercase tracking-widest border border-neutral-700 text-neutral-300 rounded-md disabled:opacity-40"
+							className="cursor-pointer rounded-full border border-neutral-700 bg-black/30 px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-neutral-300 transition-colors hover:border-neutral-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
 						>
 							Next
 						</button>
@@ -631,7 +631,7 @@ export default function ProfileCommentsSection({
 				</div>
 
 				<div className="mt-6 border-t border-neutral-800/70 pt-4">
-					<h4 className="text-[10px] font-bold text-neutral-600 uppercase tracking-widest mb-3">
+					<h4 className="mb-3 text-[10px] font-bold uppercase tracking-[0.14em] text-neutral-600">
 						Comment History
 					</h4>
 					{historyItems.length === 0 ? (
@@ -643,10 +643,10 @@ export default function ProfileCommentsSection({
 							{historyItems.map((item) => (
 								<li
 									key={item.id}
-									className="text-xs text-neutral-400 border border-neutral-800 bg-neutral-900/30 rounded-lg p-2.5"
+									className="rounded-xl border border-neutral-800 bg-neutral-950/40 p-2.5 text-xs text-neutral-400"
 								>
-									<p className="text-neutral-300 line-clamp-2">{item.content}</p>
-									<p className="mt-1 text-[10px] uppercase tracking-widest text-neutral-600">
+									<p className="line-clamp-2 text-neutral-300">{item.content}</p>
+									<p className="mt-1 text-[10px] uppercase tracking-[0.14em] text-neutral-600">
 										On {item.profileUsername}&apos;s wall · {formatTime(item.createdAt)}
 									</p>
 								</li>
