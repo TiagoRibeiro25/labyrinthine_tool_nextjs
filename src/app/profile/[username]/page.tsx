@@ -202,7 +202,7 @@ export default async function ProfilePage({ params }: ProfilePageProps) {
 	}
 
 	const friendsCount = friendsCountResult[0]?.count ?? 0;
-	const unlockedCount = targetUser.cosmeticsCount;
+	const unlockedCount = unlockedCosmeticsResult.length;
 
 	const lightsOutBest = lightsOutBestResult[0] ?? null;
 	const sliderPuzzleBest = sliderPuzzleBestResult[0] ?? null;

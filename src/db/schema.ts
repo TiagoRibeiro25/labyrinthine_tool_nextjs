@@ -35,7 +35,6 @@ export const users = pgTable(
 			.notNull(),
 		isAdministrator: boolean("is_administrator").default(false).notNull(),
 		createdViaDiscord: boolean("created_via_discord").default(false).notNull(),
-		cosmeticsCount: integer("cosmetics_count").default(0).notNull(),
 		createdAt: timestamp("created_at").defaultNow().notNull(),
 		updatedAt: timestamp("updated_at")
 			.defaultNow()

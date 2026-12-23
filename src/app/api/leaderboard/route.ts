@@ -1,7 +1,7 @@
-import { desc, sql } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { db } from "../../../db";
-import { users } from "../../../db/schema";
+import { userCosmetics, users } from "../../../db/schema";
 import {
 	getFirstZodErrorMessage,
 	leaderboardPaginationQuerySchema,
@@ -40,6 +40,8 @@ export async function GET(req: Request) {
 		const safePage = Math.min(page, totalPages);
 		const offset = (safePage - 1) * limit;
 
+		const cosmeticsCountExpr = sql<number>`count(${userCosmetics.cosmeticId})`;
+
 		const leaderboard = await db
 			.select({
 				id: users.id,
@@ -49,10 +51,12 @@ export async function GET(req: Request) {
 				useSteamAvatar: users.useSteamAvatar,
 				discordAvatarUrl: users.discordAvatarUrl,
 				useDiscordAvatar: users.useDiscordAvatar,
-				cosmeticsCount: users.cosmeticsCount,
+				cosmeticsCount: cosmeticsCountExpr.mapWith(Number),
 			})
 			.from(users)
-			.orderBy(desc(users.cosmeticsCount), users.username)
+			.leftJoin(userCosmetics, eq(users.id, userCosmetics.userId))
+			.groupBy(users.id)
+			.orderBy(desc(cosmeticsCountExpr), users.username)
 			.limit(limit)
 			.offset(offset);
 

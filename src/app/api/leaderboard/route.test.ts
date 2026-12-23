@@ -55,12 +55,15 @@ describe("leaderboard route", () => {
 			new Request("http://localhost/api/leaderboard?page=1&limit=20")
 		);
 		const payload = (await response.json()) as {
-			data: Array<{ id: string }>;
+			data: Array<{ id: string; cosmeticsCount: number }>;
 			pagination: { totalItems: number; totalPages: number; page: number };
 		};
 
 		expect(response.status).toBe(200);
+		expect(rowsChain.leftJoin).toHaveBeenCalledTimes(1);
+		expect(rowsChain.groupBy).toHaveBeenCalledTimes(1);
 		expect(payload.data).toHaveLength(2);
+		expect(payload.data[0]?.cosmeticsCount).toBe(100);
 		expect(payload.pagination.totalItems).toBe(2);
 		expect(payload.pagination.totalPages).toBe(1);
 		expect(payload.pagination.page).toBe(1);
