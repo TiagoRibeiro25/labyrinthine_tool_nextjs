@@ -81,6 +81,7 @@ describe("admin cleanup route", () => {
 
 		const activityDeleteWhere = vi.fn().mockResolvedValue(undefined);
 		const notificationDeleteWhere = vi.fn().mockResolvedValue(undefined);
+		const invalidCosmeticsDeleteWhere = vi.fn().mockResolvedValue(undefined);
 
 		mockedDb.select
 			.mockImplementationOnce(() => userChain)
@@ -88,7 +89,8 @@ describe("admin cleanup route", () => {
 			.mockImplementationOnce(() => notificationCountChain);
 		mockedDb.delete
 			.mockReturnValueOnce({ where: activityDeleteWhere })
-			.mockReturnValueOnce({ where: notificationDeleteWhere });
+			.mockReturnValueOnce({ where: notificationDeleteWhere })
+			.mockReturnValueOnce({ where: invalidCosmeticsDeleteWhere });
 
 		const response = await POST(
 			new Request("http://localhost/api/admin/cleanup", {
@@ -110,5 +112,6 @@ describe("admin cleanup route", () => {
 		expect(payload.deletedNotifications).toBe(8);
 		expect(activityDeleteWhere).toHaveBeenCalledTimes(1);
 		expect(notificationDeleteWhere).toHaveBeenCalledTimes(1);
+		expect(invalidCosmeticsDeleteWhere).toHaveBeenCalledTimes(1);
 	});
 });

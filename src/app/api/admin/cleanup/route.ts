@@ -5,6 +5,7 @@ import { REALTIME_TOPICS } from "../../../../constants/realtime";
 import { db } from "../../../../db";
 import { activityEvents, notifications } from "../../../../db/schema";
 import { requireAdministrator } from "../../../../lib/admin-access";
+import { pruneInvalidUserCosmetics } from "../../../../lib/cosmetics-maintenance";
 import { emitRealtimeHint } from "../../../../lib/realtime";
 import {
 	adminCleanupBodySchema,
@@ -52,6 +53,7 @@ export async function POST(req: Request): Promise<NextResponse> {
 		await Promise.all([
 			db.delete(activityEvents).where(lt(activityEvents.createdAt, cutoff)),
 			db.delete(notifications).where(lt(notifications.createdAt, cutoff)),
+			pruneInvalidUserCosmetics(db),
 		]);
 
 		emitRealtimeHint({ topic: REALTIME_TOPICS.ACTIVITY });
