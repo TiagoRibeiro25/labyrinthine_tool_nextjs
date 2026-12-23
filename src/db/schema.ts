@@ -35,6 +35,7 @@ export const users = pgTable(
 			.notNull(),
 		isAdministrator: boolean("is_administrator").default(false).notNull(),
 		createdViaDiscord: boolean("created_via_discord").default(false).notNull(),
+		cosmeticsCount: integer("cosmetics_count").default(0).notNull(),
 		createdAt: timestamp("created_at").defaultNow().notNull(),
 		updatedAt: timestamp("updated_at")
 			.defaultNow()
@@ -42,8 +43,6 @@ export const users = pgTable(
 			.notNull(),
 	},
 	(table) => [
-		index("users_id_idx").on(table.id),
-		index("users_username_idx").on(table.username),
 		uniqueIndex("users_username_lower_unique_idx").on(sql`lower(${table.username})`),
 		uniqueIndex("users_discord_id_unique_idx").on(table.discordId),
 	]
@@ -91,6 +90,10 @@ export const friendRequests = pgTable(
 		index("friend_requests_sender_id_idx").on(table.senderId),
 		index("friend_requests_receiver_id_idx").on(table.receiverId),
 		unique("friend_requests_sender_receiver_unique").on(table.senderId, table.receiverId),
+		uniqueIndex("friend_requests_unordered_pair_unique_idx").on(
+			sql`least(${table.senderId}, ${table.receiverId})`,
+			sql`greatest(${table.senderId}, ${table.receiverId})`
+		),
 	]
 );
 
@@ -111,6 +114,7 @@ export const activityEvents = pgTable(
 	(table) => [
 		index("activity_events_actor_user_id_idx").on(table.actorUserId),
 		index("activity_events_created_at_idx").on(table.createdAt),
+		index("activity_events_actor_created_idx").on(table.actorUserId, table.createdAt),
 	]
 );
 
@@ -157,6 +161,7 @@ export const puzzleScores = pgTable(
 	},
 	(table) => [
 		index("puzzle_scores_user_id_idx").on(table.userId),
+		index("puzzle_scores_user_type_idx").on(table.userId, table.puzzleType),
 		index("puzzle_scores_type_moves_duration_idx").on(
 			table.puzzleType,
 			table.moves,
@@ -247,6 +252,47 @@ export const profileCommentReports = pgTable(
 	]
 );
 
+export const discordOnboardingSessions = pgTable(
+	"discord_onboarding_sessions",
+	{
+		id: uuid("id").primaryKey().defaultRandom(),
+		tokenHash: text("token_hash").notNull(),
+		discordId: text("discord_id").notNull(),
+		preferredAccountUsername: text("preferred_account_username").notNull(),
+		discordDisplayName: text("discord_display_name").notNull(),
+		discordAvatarUrl: text("discord_avatar_url"),
+		expiresAt: timestamp("expires_at").notNull(),
+		usedAt: timestamp("used_at"),
+		createdAt: timestamp("created_at").defaultNow().notNull(),
+	},
+	(table) => [
+		uniqueIndex("discord_onboarding_sessions_token_hash_unique_idx").on(
+			table.tokenHash
+		),
+		index("discord_onboarding_sessions_expires_at_idx").on(table.expiresAt),
+	]
+);
+
+export const puzzleChallenges = pgTable(
+	"puzzle_challenges",
+	{
+		id: uuid("id").primaryKey().defaultRandom(),
+		userId: uuid("user_id")
+			.notNull()
+			.references(() => users.id, { onDelete: "cascade" }),
+		puzzleType: text("puzzle_type").notNull(),
+		initialState: text("initial_state").notNull(),
+		startedAt: timestamp("started_at").defaultNow().notNull(),
+		expiresAt: timestamp("expires_at").notNull(),
+		completedAt: timestamp("completed_at"),
+		createdAt: timestamp("created_at").defaultNow().notNull(),
+	},
+	(table) => [
+		index("puzzle_challenges_user_created_idx").on(table.userId, table.createdAt),
+		index("puzzle_challenges_expires_at_idx").on(table.expiresAt),
+	]
+);
+
 export const userBlocks = pgTable(
 	"user_blocks",
 	{
@@ -291,6 +337,7 @@ export const usersRelations = relations(users, ({ many }) => ({
 	profileCommentReports: many(profileCommentReports),
 	blockedUsers: many(userBlocks, { relationName: "usersBlockedByUser" }),
 	blockedByUsers: many(userBlocks, { relationName: "usersBlockedUser" }),
+	puzzleChallenges: many(puzzleChallenges),
 }));
 
 export const userCosmeticsRelations = relations(userCosmetics, ({ one }) => ({
@@ -393,5 +440,12 @@ export const userBlocksRelations = relations(userBlocks, ({ one }) => ({
 		fields: [userBlocks.blockedUserId],
 		references: [users.id],
 		relationName: "usersBlockedUser",
+	}),
+}));
+
+export const puzzleChallengesRelations = relations(puzzleChallenges, ({ one }) => ({
+	user: one(users, {
+		fields: [puzzleChallenges.userId],
+		references: [users.id],
 	}),
 }));

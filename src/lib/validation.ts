@@ -25,7 +25,6 @@ export const registerBodySchema = z.object({
 });
 
 export const discordOnboardingBodySchema = z.object({
-	token: z.string().trim().min(1, "Discord onboarding token is required."),
 	username: usernameSchema.optional(),
 });
 
@@ -113,48 +112,36 @@ export const profileUpdateSchema = z.object({
 	}, z.coerce.number().int("Favorite cosmetic ID must be an integer.").nonnegative("Favorite cosmetic ID must be zero or greater.").optional()),
 });
 
+export const MAX_COSMETIC_BATCH_SIZE = 500;
+
+const cosmeticIdSchema = z
+	.number()
+	.int("Cosmetic ID must be an integer.")
+	.positive("Cosmetic ID must be greater than zero.");
+
+const cosmeticIdListSchema = z
+	.array(cosmeticIdSchema)
+	.max(
+		MAX_COSMETIC_BATCH_SIZE,
+		`A maximum of ${MAX_COSMETIC_BATCH_SIZE} cosmetic IDs may be submitted at once.`
+	)
+	.refine((ids) => new Set(ids).size === ids.length, "Cosmetic IDs must be unique.");
+
 export const cosmeticsToggleBodySchema = z.union([
 	z.object({
-		cosmeticId: z
-			.number()
-			.int("Cosmetic ID must be an integer.")
-			.nonnegative("Cosmetic ID must be zero or greater."),
+		cosmeticId: cosmeticIdSchema,
 	}),
 	z.object({
-		cosmeticIds: z
-			.array(
-				z
-					.number()
-					.int("Each cosmetic ID must be an integer.")
-					.nonnegative("Each cosmetic ID must be zero or greater.")
-			)
-			.min(1, "At least one cosmetic ID must be provided."),
+		cosmeticIds: cosmeticIdListSchema.min(
+			1,
+			"At least one cosmetic ID must be provided."
+		),
 		action: z.enum(["unlock", "lock"]),
 	}),
 	z
 		.object({
-			unlockIds: z
-				.array(
-					z
-						.number()
-						.int("Each cosmetic ID must be an integer.")
-						.nonnegative("Each cosmetic ID must be zero or greater.")
-				)
-				.refine(
-					(ids) => new Set(ids).size === ids.length,
-					"Cosmetic IDs must be unique."
-				),
-			lockIds: z
-				.array(
-					z
-						.number()
-						.int("Each cosmetic ID must be an integer.")
-						.nonnegative("Each cosmetic ID must be zero or greater.")
-				)
-				.refine(
-					(ids) => new Set(ids).size === ids.length,
-					"Cosmetic IDs must be unique."
-				),
+			unlockIds: cosmeticIdListSchema,
+			lockIds: cosmeticIdListSchema,
 		})
 		.refine(
 			({ unlockIds, lockIds }) =>
@@ -163,6 +150,13 @@ export const cosmeticsToggleBodySchema = z.union([
 			"Provide non-overlapping cosmetic IDs to update."
 		),
 ]);
+
+export const blockActionSchema = z.object({
+	action: z.enum(["block", "unblock"]),
+	username: usernameSchema,
+});
+
+export const uuidSchema = z.string().uuid("Invalid ID format.");
 
 export const searchQuerySchema = z.object({
 	q: z
@@ -220,18 +214,23 @@ export const notificationsMarkReadBodySchema = z
 		}
 	});
 
+export const puzzleChallengeBodySchema = z.object({
+	puzzleType: z.enum(PUZZLE_TYPE_VALUES),
+});
+
 export const puzzleScoreBodySchema = z.object({
 	puzzleType: z.enum(PUZZLE_TYPE_VALUES),
+	challengeId: z.string().uuid("Invalid puzzle challenge ID format."),
 	moves: z
-		.number()
-		.int("Moves must be an integer.")
-		.min(1, "Moves must be at least 1.")
-		.max(9999, "Moves cannot be greater than 9999."),
-	durationMs: z
-		.number()
-		.int("Duration must be an integer.")
-		.min(0, "Duration cannot be negative.")
-		.max(24 * 60 * 60 * 1000, "Duration is too large."),
+		.array(
+			z
+				.number()
+				.int("Each move must be an integer.")
+				.min(0, "Each move must be zero or greater.")
+				.max(1000, "Each move is out of range.")
+		)
+		.min(1, "At least one move is required.")
+		.max(10000, "Too many moves were submitted."),
 });
 
 export const puzzleScoreQuerySchema = z.object({

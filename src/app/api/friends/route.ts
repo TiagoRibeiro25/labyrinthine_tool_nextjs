@@ -3,13 +3,24 @@ import { NextResponse } from "next/server";
 import { db } from "../../../db";
 import { friendRequests, users } from "../../../db/schema";
 import { requireSession, parseBody } from "../../../lib/api-helpers";
+import { isBlockedBetweenUsers } from "../../../lib/blocks";
+import { withTransaction, type DbExecutor } from "../../../lib/db-transaction";
 import { rateLimit, toRateLimitHeaders } from "../../../lib/rate-limit";
 import { getClientIpFromHeaders } from "../../../lib/request";
 import { createNotifications } from "../../../lib/social";
 import { friendsActionSchema } from "../../../lib/validation";
 
-async function findUserByUsername(username: string) {
-	const result = await db
+function isUniqueViolation(error: unknown) {
+	return (
+		typeof error === "object" &&
+		error !== null &&
+		"code" in error &&
+		(error as { code?: string }).code === "23505"
+	);
+}
+
+async function findUserByUsername(username: string, executor: DbExecutor = db) {
+	const result = await executor
 		.select()
 		.from(users)
 		.where(eq(users.username, username))
@@ -17,8 +28,12 @@ async function findUserByUsername(username: string) {
 	return result[0] ?? null;
 }
 
-async function findExistingFriendRequest(userId1: string, userId2: string) {
-	const result = await db
+async function findExistingFriendRequest(
+	userId1: string,
+	userId2: string,
+	executor: DbExecutor = db
+) {
+	const result = await executor
 		.select()
 		.from(friendRequests)
 		.where(
@@ -109,7 +124,6 @@ export async function POST(req: Request) {
 				);
 			}
 
-			// Find receiver user
 			const receiver = await findUserByUsername(receiverUsername);
 
 			if (!receiver) {
@@ -123,10 +137,47 @@ export async function POST(req: Request) {
 				);
 			}
 
-			// Check if request already exists
-			const existingRequest = await findExistingFriendRequest(senderId, receiver.id);
+			if (await isBlockedBetweenUsers(senderId, receiver.id)) {
+				return NextResponse.json(
+					{ message: "Friend request cannot be sent to this user." },
+					{ status: 403 }
+				);
+			}
 
-			if (existingRequest) {
+			const alreadyExists = await withTransaction(async (tx) => {
+				const existingRequest = await findExistingFriendRequest(
+					senderId,
+					receiver.id,
+					tx
+				);
+				if (existingRequest) {
+					return true;
+				}
+
+				await tx.insert(friendRequests).values({
+					senderId: senderId,
+					receiverId: receiver.id,
+					status: "pending",
+				});
+
+				await createNotifications(
+					[
+						{
+							userId: receiver.id,
+							actorUserId: senderId,
+							type: "friend_request",
+							title: "New friend request",
+							message: `${currentUser.username} sent you a friend request.`,
+							href: `/profile/${currentUser.username}`,
+						},
+					],
+					tx
+				);
+
+				return false;
+			});
+
+			if (alreadyExists) {
 				return NextResponse.json(
 					{
 						message: "Friend request already exists or you are already friends.",
@@ -134,24 +185,6 @@ export async function POST(req: Request) {
 					{ status: 400 }
 				);
 			}
-
-			// Create new pending friend request
-			await db.insert(friendRequests).values({
-				senderId: senderId,
-				receiverId: receiver.id,
-				status: "pending",
-			});
-
-			await createNotifications([
-				{
-					userId: receiver.id,
-					actorUserId: senderId,
-					type: "friend_request",
-					title: "New friend request",
-					message: `${currentUser.username} sent you a friend request.`,
-					href: `/profile/${currentUser.username}`,
-				},
-			]);
 
 			return NextResponse.json({ message: "Friend request sent." }, { status: 200 });
 		}
@@ -162,7 +195,6 @@ export async function POST(req: Request) {
 				return NextResponse.json({ message: "Request ID is required." }, { status: 400 });
 			}
 
-			// Verify the request exists and the current user is the receiver
 			const targetRequestResult = await db
 				.select()
 				.from(friendRequests)
@@ -180,22 +212,46 @@ export async function POST(req: Request) {
 				);
 			}
 
-			// Update status to accepted
-			await db
-				.update(friendRequests)
-				.set({ status: "accepted" })
-				.where(eq(friendRequests.id, requestId));
+			if (await isBlockedBetweenUsers(senderId, targetRequest.senderId)) {
+				return NextResponse.json(
+					{ message: "Friend request cannot be accepted." },
+					{ status: 403 }
+				);
+			}
 
-			await createNotifications([
-				{
-					userId: targetRequest.senderId,
-					actorUserId: senderId,
-					type: "friend_accepted",
-					title: "Friend request accepted",
-					message: `${currentUser.username} accepted your friend request.`,
-					href: `/profile/${currentUser.username}`,
-				},
-			]);
+			if (targetRequest.status !== "pending") {
+				return NextResponse.json(
+					{ message: "Friend request has already been handled." },
+					{ status: 400 }
+				);
+			}
+
+			await withTransaction(async (tx) => {
+				await tx
+					.update(friendRequests)
+					.set({ status: "accepted" })
+					.where(
+						and(
+							eq(friendRequests.id, requestId),
+							eq(friendRequests.receiverId, senderId),
+							eq(friendRequests.status, "pending")
+						)
+					);
+
+				await createNotifications(
+					[
+						{
+							userId: targetRequest.senderId,
+							actorUserId: senderId,
+							type: "friend_accepted",
+							title: "Friend request accepted",
+							message: `${currentUser.username} accepted your friend request.`,
+							href: `/profile/${currentUser.username}`,
+						},
+					],
+					tx
+				);
+			});
 
 			return NextResponse.json({ message: "Friend request accepted." }, { status: 200 });
 		}
@@ -234,8 +290,6 @@ export async function POST(req: Request) {
 				return NextResponse.json({ message: "Request ID is required." }, { status: 400 });
 			}
 
-			// Delete the request (either reject pending or remove accepted)
-			// Ensure the user is either the sender or receiver
 			await db
 				.delete(friendRequests)
 				.where(
@@ -253,6 +307,14 @@ export async function POST(req: Request) {
 
 		return NextResponse.json({ message: "Invalid action." }, { status: 400 });
 	} catch (error) {
+		if (isUniqueViolation(error)) {
+			return NextResponse.json(
+				{
+					message: "Friend request already exists or you are already friends.",
+				},
+				{ status: 400 }
+			);
+		}
 		console.error("Error managing friends:", error);
 		return NextResponse.json(
 			{ message: "An internal server error occurred." },

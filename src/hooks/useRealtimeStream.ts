@@ -28,12 +28,15 @@ export function useRealtimeStream({
 	const [connectionStatus, setConnectionStatus] =
 		useState<RealtimeConnectionStatus>("connecting");
 	const [reconnectNonce, setReconnectNonce] = useState<number>(0);
+	const [isPageVisible, setIsPageVisible] = useState<boolean>(() =>
+		typeof document === "undefined" ? true : document.visibilityState !== "hidden"
+	);
 	const stopReconnectingRef = useRef(false);
 	const topicKey = Array.from(new Set(topics)).sort().join(",");
 	const isUnsupportedEnvironment =
 		typeof window !== "undefined" && typeof EventSource === "undefined";
 	const status: RealtimeConnectionStatus =
-		!enabled || !topicKey
+		!enabled || !topicKey || !isPageVisible
 			? "idle"
 			: isUnsupportedEnvironment
 				? "unsupported"
@@ -78,7 +81,24 @@ export function useRealtimeStream({
 	}, []);
 
 	useEffect(() => {
-		if (!enabled || !topicKey) {
+		if (typeof document === "undefined") {
+			return;
+		}
+
+		const handleVisibilityChange = () => {
+			setIsPageVisible(document.visibilityState !== "hidden");
+		};
+
+		handleVisibilityChange();
+		document.addEventListener("visibilitychange", handleVisibilityChange);
+
+		return () => {
+			document.removeEventListener("visibilitychange", handleVisibilityChange);
+		};
+	}, []);
+
+	useEffect(() => {
+		if (!enabled || !topicKey || !isPageVisible) {
 			return;
 		}
 
@@ -191,7 +211,7 @@ export function useRealtimeStream({
 			source.removeEventListener("update", handleSnapshot as EventListener);
 			source.close();
 		};
-	}, [enabled, onUpdate, reconnectNonce, topicKey]);
+	}, [enabled, isPageVisible, onUpdate, reconnectNonce, topicKey]);
 
 	return { status, reconnect, canReconnect };
 }

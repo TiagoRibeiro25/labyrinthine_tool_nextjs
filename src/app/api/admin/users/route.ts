@@ -1,4 +1,5 @@
 import { desc, ilike } from "drizzle-orm";
+import { buildContainsPattern } from "../../../../lib/search";
 import { NextResponse } from "next/server";
 import { ADMIN_USERS_LIST_LIMIT } from "../../../../constants/admin";
 import { db } from "../../../../db";
@@ -41,7 +42,7 @@ export async function GET(req: Request): Promise<NextResponse> {
 						createdAt: users.createdAt,
 					})
 					.from(users)
-					.where(ilike(users.username, `%${query}%`))
+					.where(ilike(users.username, buildContainsPattern(query)))
 					.orderBy(desc(users.createdAt))
 					.limit(ADMIN_USERS_LIST_LIMIT)
 			: await db

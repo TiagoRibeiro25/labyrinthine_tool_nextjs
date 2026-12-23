@@ -16,7 +16,6 @@ interface UserResult {
 	useSteamAvatar: boolean;
 	discordAvatarUrl: string | null;
 	useDiscordAvatar: boolean;
-	isAdministrator: boolean;
 }
 
 export default function SearchPage() {
@@ -122,16 +121,9 @@ export default function SearchPage() {
 										/>
 									</div>
 									<div className="flex min-w-0 flex-col">
-										<div className="flex items-center gap-2">
-											<span className="truncate font-bold text-neutral-200 transition-colors group-hover:text-white">
-												{user.username}
-											</span>
-											{user.isAdministrator && (
-												<span className="shrink-0 rounded-full border border-red-900/50 bg-red-950/50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.14em] text-red-400">
-													Admin
-												</span>
-											)}
-										</div>
+										<span className="truncate font-bold text-neutral-200 transition-colors group-hover:text-white">
+											{user.username}
+										</span>
 										<span className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-neutral-500 transition-colors group-hover:text-neutral-400">
 											View Profile &rarr;
 										</span>

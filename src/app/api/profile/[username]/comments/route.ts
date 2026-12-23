@@ -6,6 +6,7 @@ import {
 	PROFILE_COMMENT_MIN_ACCOUNT_AGE_MS as MIN_ACCOUNT_AGE_MS,
 } from "../../../../../constants/profile-comments";
 import { db } from "../../../../../db";
+import { withTransaction } from "../../../../../lib/db-transaction";
 import {
 	profileCommentReactions,
 	profileComments,
@@ -66,7 +67,7 @@ export async function GET(
 		const { page, limit, sort } = parsed.data;
 		const isOwner = currentUserId === targetProfile.id;
 
-		const visibilityFilter = isOwner
+		const baseVisibilityFilter = isOwner
 			? eq(profileComments.profileUserId, targetProfile.id)
 			: currentUserId
 				? and(
@@ -80,6 +81,22 @@ export async function GET(
 						eq(profileComments.profileUserId, targetProfile.id),
 						eq(profileComments.isHidden, false)
 					);
+
+		const blockFilter = currentUserId
+			? sql`not exists (
+					select 1 from "user_blocks" ub
+					where (ub."blocker_user_id" = ${currentUserId} and ub."blocked_user_id" = ${profileComments.authorUserId})
+						or (ub."blocked_user_id" = ${currentUserId} and ub."blocker_user_id" = ${profileComments.authorUserId})
+						or (ub."blocker_user_id" = ${targetProfile.id} and ub."blocked_user_id" = ${profileComments.authorUserId})
+						or (ub."blocked_user_id" = ${targetProfile.id} and ub."blocker_user_id" = ${profileComments.authorUserId})
+				)`
+			: sql`not exists (
+					select 1 from "user_blocks" ub
+					where (ub."blocker_user_id" = ${targetProfile.id} and ub."blocked_user_id" = ${profileComments.authorUserId})
+						or (ub."blocked_user_id" = ${targetProfile.id} and ub."blocker_user_id" = ${profileComments.authorUserId})
+				)`;
+
+		const visibilityFilter = and(baseVisibilityFilter, blockFilter);
 
 		const totalItemsResult = await db
 			.select({ count: sql<number>`count(*)`.mapWith(Number) })
@@ -317,25 +334,81 @@ export async function POST(
 			);
 		}
 
-		const sinceCooldownIso = new Date(Date.now() - COMMENT_COOLDOWN_MS).toISOString();
-		const recentCommentRows = await db
-			.select({
-				id: profileComments.id,
-				createdAt: profileComments.createdAt,
-				content: profileComments.content,
-			})
-			.from(profileComments)
-			.where(
-				and(
-					eq(profileComments.profileUserId, targetProfile.id),
-					eq(profileComments.authorUserId, authorUserId),
-					sql`${profileComments.createdAt} >= ${sinceCooldownIso}`
-				)
-			)
-			.orderBy(desc(profileComments.createdAt))
-			.limit(1);
+		type CreateCommentOutcome =
+			| { kind: "cooldown" }
+			| { kind: "duplicate" }
+			| { kind: "created"; id: string | null };
 
-		if (recentCommentRows.length > 0) {
+		const outcome = await withTransaction<CreateCommentOutcome>(async (tx) => {
+			const sinceCooldownIso = new Date(Date.now() - COMMENT_COOLDOWN_MS).toISOString();
+			const recentCommentRows = await tx
+				.select({
+					id: profileComments.id,
+					createdAt: profileComments.createdAt,
+					content: profileComments.content,
+				})
+				.from(profileComments)
+				.where(
+					and(
+						eq(profileComments.profileUserId, targetProfile.id),
+						eq(profileComments.authorUserId, authorUserId),
+						sql`${profileComments.createdAt} >= ${sinceCooldownIso}`
+					)
+				)
+				.orderBy(desc(profileComments.createdAt))
+				.limit(1);
+
+			if (recentCommentRows.length > 0) {
+				return { kind: "cooldown" };
+			}
+
+			const duplicateSinceIso = new Date(Date.now() - DUPLICATE_WINDOW_MS).toISOString();
+			const duplicateRows = await tx
+				.select({ id: profileComments.id })
+				.from(profileComments)
+				.where(
+					and(
+						eq(profileComments.profileUserId, targetProfile.id),
+						eq(profileComments.authorUserId, authorUserId),
+						eq(profileComments.content, normalizedContent),
+						sql`${profileComments.createdAt} >= ${duplicateSinceIso}`
+					)
+				)
+				.limit(1);
+
+			if (duplicateRows.length > 0) {
+				return { kind: "duplicate" };
+			}
+
+			const inserted = await tx
+				.insert(profileComments)
+				.values({
+					profileUserId: targetProfile.id,
+					authorUserId,
+					content: normalizedContent,
+				})
+				.returning({ id: profileComments.id });
+
+			if (targetProfile.id !== authorUserId) {
+				await createNotifications(
+					[
+						{
+							userId: targetProfile.id,
+							actorUserId: authorUserId,
+							type: "profile_comment",
+							title: "New profile comment",
+							message: `${author.username} commented on your profile.`,
+							href: `/profile/${targetProfile.username}`,
+						},
+					],
+					tx
+				);
+			}
+
+			return { kind: "created", id: inserted[0]?.id ?? null };
+		});
+
+		if (outcome.kind === "cooldown") {
 			return NextResponse.json(
 				{
 					message: "You are posting too fast. Please wait before commenting again.",
@@ -344,21 +417,7 @@ export async function POST(
 			);
 		}
 
-		const duplicateSinceIso = new Date(Date.now() - DUPLICATE_WINDOW_MS).toISOString();
-		const duplicateRows = await db
-			.select({ id: profileComments.id })
-			.from(profileComments)
-			.where(
-				and(
-					eq(profileComments.profileUserId, targetProfile.id),
-					eq(profileComments.authorUserId, authorUserId),
-					eq(profileComments.content, normalizedContent),
-					sql`${profileComments.createdAt} >= ${duplicateSinceIso}`
-				)
-			)
-			.limit(1);
-
-		if (duplicateRows.length > 0) {
+		if (outcome.kind === "duplicate") {
 			return NextResponse.json(
 				{
 					message: "Duplicate comment detected. Please avoid repeating the same message.",
@@ -367,30 +426,8 @@ export async function POST(
 			);
 		}
 
-		const inserted = await db
-			.insert(profileComments)
-			.values({
-				profileUserId: targetProfile.id,
-				authorUserId,
-				content: normalizedContent,
-			})
-			.returning({ id: profileComments.id });
-
-		if (targetProfile.id !== authorUserId) {
-			await createNotifications([
-				{
-					userId: targetProfile.id,
-					actorUserId: authorUserId,
-					type: "profile_comment",
-					title: "New profile comment",
-					message: `${author.username} commented on your profile.`,
-					href: `/profile/${targetProfile.username}`,
-				},
-			]);
-		}
-
 		return NextResponse.json(
-			{ message: "Comment posted.", id: inserted[0]?.id ?? null },
+			{ message: "Comment posted.", id: outcome.id },
 			{ status: 201, headers: toRateLimitHeaders(userRateLimit) }
 		);
 	} catch (error) {

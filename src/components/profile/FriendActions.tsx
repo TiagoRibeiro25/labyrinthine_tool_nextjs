@@ -2,7 +2,7 @@
 
 import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { FaUserPlus, FaUserXmark, FaXmark } from "react-icons/fa6";
+import { FaBan, FaUserPlus, FaUserXmark, FaXmark } from "react-icons/fa6";
 import { createPortal } from "react-dom";
 import { useApi } from "../../hooks/useApi";
 import { useToast } from "../../hooks/useToast";
@@ -15,6 +15,8 @@ interface FriendActionsProps {
 	targetUsername: string;
 	initialStatus: FriendStatus;
 	initialRequestId?: string | null;
+	initialIsBlocked?: boolean;
+	isBlockedByTarget?: boolean;
 }
 
 const ACTION_BUTTON_BASE =
@@ -24,10 +26,13 @@ export default function FriendActions({
 	targetUsername,
 	initialStatus,
 	initialRequestId = null,
+	initialIsBlocked = false,
+	isBlockedByTarget = false,
 }: FriendActionsProps) {
 	const router = useRouter();
 	const [status, setStatus] = useState<FriendStatus>(initialStatus);
 	const [requestId, setRequestId] = useState<string | null>(initialRequestId);
+	const [isBlocked, setIsBlocked] = useState<boolean>(initialIsBlocked);
 	const { loading, error, execute } = useApi();
 	const { success: showSuccess, error: showError } = useToast();
 	const {
@@ -50,7 +55,6 @@ export default function FriendActions({
 				}),
 			});
 
-			// Optimistic UI updates
 			if (action === "add") {
 				setStatus("pending_sent");
 				showSuccess("Friend request sent", `Request sent to ${targetUsername}.`);
@@ -79,61 +83,96 @@ export default function FriendActions({
 		}
 	};
 
-	if (error) {
-		return (
-			<div className="mt-4 rounded-2xl border border-red-900/50 bg-red-950/30 px-4 py-3 text-center text-xs font-bold uppercase tracking-[0.14em] text-red-300">
-				{error}
-			</div>
-		);
-	}
+	const handleBlockToggle = async () => {
+		const action = isBlocked ? "unblock" : "block";
 
-	if (status === "none") {
-		return (
-			<button
-				onClick={() => handleAction("add")}
-				disabled={loading}
-				className={`${ACTION_BUTTON_BASE} border border-neutral-700 bg-black/35 text-neutral-200 hover:-translate-y-0.5 hover:border-neutral-500 hover:bg-neutral-900 hover:text-white`}
-			>
-				<FaUserPlus className="h-4 w-4" />
-				{loading ? "Sending..." : "Add Friend"}
-			</button>
-		);
-	}
+		try {
+			await execute("/api/blocks", {
+				method: "POST",
+				body: JSON.stringify({ action, username: targetUsername }),
+			});
 
-	if (status === "pending_sent") {
-		return (
-			<button
-				onClick={() => handleAction("remove")} // "remove" action also cancels requests in our API
-				disabled={loading}
-				className={`${ACTION_BUTTON_BASE} border border-neutral-800 bg-black/25 text-neutral-400 hover:border-red-900 hover:bg-red-950/40 hover:text-red-300`}
-			>
-				{loading ? "Canceling..." : "Cancel Request"}
-			</button>
-		);
-	}
+			if (action === "block") {
+				setIsBlocked(true);
+				setStatus("none");
+				setRequestId(null);
+				showSuccess("User blocked", `${targetUsername} can no longer interact with you.`);
+			} else {
+				setIsBlocked(false);
+				showSuccess("User unblocked", `${targetUsername} can interact with you again.`);
+			}
 
-	if (status === "pending_received") {
-		return (
-			<div className="mt-4 flex w-full gap-3">
+			router.refresh();
+		} catch (err) {
+			const message =
+				err instanceof Error ? err.message : "Could not update the block status.";
+			showError("Action failed", message);
+		}
+	};
+
+	const renderFriendControl = () => {
+		if (isBlockedByTarget && !isBlocked) {
+			return (
+				<p className="mt-4 rounded-2xl border border-neutral-800 bg-black/25 px-4 py-3 text-center text-xs font-bold uppercase tracking-[0.14em] text-neutral-500">
+					This user is not accepting interactions.
+				</p>
+			);
+		}
+
+		if (isBlocked) {
+			return (
+				<p className="mt-4 rounded-2xl border border-red-900/50 bg-red-950/30 px-4 py-3 text-center text-xs font-bold uppercase tracking-[0.14em] text-red-300">
+					You have blocked this user.
+				</p>
+			);
+		}
+
+		if (status === "none") {
+			return (
 				<button
-					onClick={() => handleAction("accept")}
+					onClick={() => handleAction("add")}
 					disabled={loading}
-					className="flex flex-1 cursor-pointer items-center justify-center rounded-full border border-emerald-700/50 bg-emerald-950/30 px-4 py-3 text-xs font-bold uppercase tracking-[0.14em] text-emerald-300 transition-all duration-300 hover:border-emerald-500/70 hover:bg-emerald-900/40 hover:text-emerald-200 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
+					className={`${ACTION_BUTTON_BASE} border border-neutral-700 bg-black/35 text-neutral-200 hover:-translate-y-0.5 hover:border-neutral-500 hover:bg-neutral-900 hover:text-white`}
 				>
-					Accept
+					<FaUserPlus className="h-4 w-4" />
+					{loading ? "Sending..." : "Add Friend"}
 				</button>
-				<button
-					onClick={() => handleAction("reject")}
-					disabled={loading}
-					className="flex flex-1 cursor-pointer items-center justify-center rounded-full border border-neutral-800 bg-black/25 px-4 py-3 text-xs font-bold uppercase tracking-[0.14em] text-red-400 transition-all duration-300 hover:border-red-900 hover:bg-red-950/40 hover:text-red-300 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
-				>
-					Reject
-				</button>
-			</div>
-		);
-	}
+			);
+		}
 
-	if (status === "friends") {
+		if (status === "pending_sent") {
+			return (
+				<button
+					onClick={() => handleAction("remove")}
+					disabled={loading}
+					className={`${ACTION_BUTTON_BASE} border border-neutral-800 bg-black/25 text-neutral-400 hover:border-red-900 hover:bg-red-950/40 hover:text-red-300`}
+				>
+					{loading ? "Canceling..." : "Cancel Request"}
+				</button>
+			);
+		}
+
+		if (status === "pending_received") {
+			return (
+				<div className="mt-4 flex w-full gap-3">
+					<button
+						onClick={() => handleAction("accept")}
+						disabled={loading}
+						className="flex flex-1 cursor-pointer items-center justify-center rounded-full border border-emerald-700/50 bg-emerald-950/30 px-4 py-3 text-xs font-bold uppercase tracking-[0.14em] text-emerald-300 transition-all duration-300 hover:border-emerald-500/70 hover:bg-emerald-900/40 hover:text-emerald-200 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
+					>
+						Accept
+					</button>
+					<button
+						onClick={() => handleAction("reject")}
+						disabled={loading}
+						className="flex flex-1 cursor-pointer items-center justify-center rounded-full border border-neutral-800 bg-black/25 px-4 py-3 text-xs font-bold uppercase tracking-[0.14em] text-red-400 transition-all duration-300 hover:border-red-900 hover:bg-red-950/40 hover:text-red-300 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
+					>
+						Reject
+					</button>
+				</div>
+			);
+		}
+
 		return (
 			<>
 				<button
@@ -203,5 +242,36 @@ export default function FriendActions({
 					)}
 			</>
 		);
-	}
+	};
+
+	return (
+		<>
+			{error ? (
+				<div className="mt-4 rounded-2xl border border-red-900/50 bg-red-950/30 px-4 py-3 text-center text-xs font-bold uppercase tracking-[0.14em] text-red-300">
+					{error}
+				</div>
+			) : (
+				renderFriendControl()
+			)}
+
+			<button
+				onClick={handleBlockToggle}
+				disabled={loading}
+				className={`${ACTION_BUTTON_BASE} border text-xs ${
+					isBlocked
+						? "border-neutral-700 bg-neutral-900/70 text-neutral-200 hover:border-neutral-500 hover:text-white"
+						: "border-red-900/50 bg-black/25 text-red-300 hover:border-red-700 hover:bg-red-950/40"
+				}`}
+			>
+				<FaBan className="h-3.5 w-3.5" />
+				{loading
+					? isBlocked
+						? "Unblocking..."
+						: "Blocking..."
+					: isBlocked
+						? "Unblock User"
+						: "Block User"}
+			</button>
+		</>
+	);
 }

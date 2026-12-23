@@ -23,3 +23,13 @@ export const getValidatedServerSession = cache(async (): Promise<Session | null>
 
 	return session;
 });
+
+export async function getOptionalSessionUserId(): Promise<string | null> {
+	try {
+		const session = await getServerSession(authOptions);
+		const sessionUser = session?.user as { id?: string } | undefined;
+		return sessionUser?.id ?? null;
+	} catch {
+		return null;
+	}
+}

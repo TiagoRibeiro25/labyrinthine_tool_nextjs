@@ -45,11 +45,11 @@ export function isBetterPuzzleScore(
 		return true;
 	}
 
-	if (current.moves < previous.moves) {
+	if (current.durationMs < previous.durationMs) {
 		return true;
 	}
 
-	if (current.moves === previous.moves && current.durationMs < previous.durationMs) {
+	if (current.durationMs === previous.durationMs && current.moves < previous.moves) {
 		return true;
 	}
 

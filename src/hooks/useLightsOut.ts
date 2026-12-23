@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
 	LIGHTS_OUT_ANIMATION_DURATION_MS,
 	LIGHTS_OUT_GRID_SIZE,
@@ -6,6 +8,7 @@ import {
 import { PUZZLE_TIMER_TICK_MS, PUZZLE_TYPES } from "../constants/puzzles";
 import { generateBoard, isSolved, toggleCells } from "../lib/lightsOut";
 import { currentTimeMs } from "../lib/puzzles";
+import { usePuzzleChallenge } from "./usePuzzleChallenge";
 import { usePuzzleScore } from "./usePuzzleScore";
 
 export function useLightsOut() {
@@ -16,17 +19,75 @@ export function useLightsOut() {
 	const [elapsedMs, setElapsedMs] = useState<number>(0);
 	const [tickMs, setTickMs] = useState<number>(() => currentTimeMs());
 	const [animatingCells, setAnimatingCells] = useState<Set<number>>(new Set());
-	const { bestScore, signedIn, saveState, loadBestScore, saveScore, resetSaveState } =
-		usePuzzleScore(PUZZLE_TYPES.LIGHTS_OUT);
+	const [challengeReady, setChallengeReady] = useState<boolean>(false);
+	const challengeIdRef = useRef<string | null>(null);
+	const movesRef = useRef<number[]>([]);
+	const requestIdRef = useRef<number>(0);
+	const { createChallenge } = usePuzzleChallenge<boolean[]>(PUZZLE_TYPES.LIGHTS_OUT);
+	const {
+		bestScore,
+		signedIn,
+		saveState,
+		loadBestScore,
+		saveScore,
+		markSignInRequired,
+		resetSaveState,
+	} = usePuzzleScore(PUZZLE_TYPES.LIGHTS_OUT);
 
-	// Load best score on mount
+	const startChallenge = useCallback(async () => {
+		requestIdRef.current += 1;
+		const requestId = requestIdRef.current;
+
+		setChallengeReady(false);
+		challengeIdRef.current = null;
+		movesRef.current = [];
+		setMoves(0);
+		setIsWon(false);
+		setElapsedMs(0);
+		resetSaveState();
+
+		try {
+			const challenge = await createChallenge();
+			if (requestIdRef.current !== requestId) {
+				return;
+			}
+
+			if (challenge) {
+				challengeIdRef.current = challenge.challengeId;
+				setBoard(challenge.state);
+				const parsedStart = Date.parse(challenge.startedAt);
+				const startedAt = Number.isFinite(parsedStart) ? parsedStart : currentTimeMs();
+				setStartTimeMs(startedAt);
+				setTickMs(currentTimeMs());
+				setChallengeReady(true);
+				return;
+			}
+		} catch {
+			if (requestIdRef.current !== requestId) {
+				return;
+			}
+		}
+
+		// Guest mode or challenge request failure: play locally without saving.
+		challengeIdRef.current = null;
+		setBoard(generateBoard());
+		setStartTimeMs(currentTimeMs());
+		setTickMs(currentTimeMs());
+		setChallengeReady(true);
+	}, [createChallenge, resetSaveState]);
+
+	// Load best score and start the first challenge on mount.
 	useEffect(() => {
 		const frameId = window.requestAnimationFrame(() => {
 			loadBestScore().catch(() => {});
+			void startChallenge();
 		});
 
-		return () => window.cancelAnimationFrame(frameId);
-	}, [loadBestScore]);
+		return () => {
+			window.cancelAnimationFrame(frameId);
+			requestIdRef.current += 1;
+		};
+	}, [loadBestScore, startChallenge]);
 
 	// Update timer tick
 	useEffect(() => {
@@ -44,22 +105,18 @@ export function useLightsOut() {
 	}, [isWon]);
 
 	const startNewGame = useCallback(() => {
-		setBoard(generateBoard());
-		setMoves(0);
-		setIsWon(false);
-		setStartTimeMs(currentTimeMs());
-		setElapsedMs(0);
-		resetSaveState();
-	}, [resetSaveState]);
+		void startChallenge();
+	}, [startChallenge]);
 
 	const handleCellClick = useCallback(
 		(index: number) => {
-			if (isWon) return;
+			if (isWon || !challengeReady) return;
 
 			const newBoard = toggleCells(board, index);
 			setBoard(newBoard);
-			const finalMoves = moves + 1;
-			setMoves(finalMoves);
+			const nextMoves = [...movesRef.current, index];
+			movesRef.current = nextMoves;
+			setMoves(nextMoves.length);
 
 			// Add animation for affected cells
 			const row = Math.floor(index / LIGHTS_OUT_GRID_SIZE);
@@ -80,17 +137,25 @@ export function useLightsOut() {
 			}
 
 			setAnimatingCells(affectedIndices);
-			setTimeout(() => setAnimatingCells(new Set()), LIGHTS_OUT_ANIMATION_DURATION_MS);
+			window.setTimeout(
+				() => setAnimatingCells(new Set()),
+				LIGHTS_OUT_ANIMATION_DURATION_MS
+			);
 
 			// Check win condition (all lights are ON)
 			if (isSolved(newBoard)) {
 				const duration = currentTimeMs() - startTimeMs;
 				setIsWon(true);
 				setElapsedMs(duration);
-				saveScore(finalMoves, duration).catch(() => {});
+				const challengeId = challengeIdRef.current;
+				if (challengeId) {
+					saveScore(challengeId, nextMoves, duration).catch(() => {});
+				} else {
+					markSignInRequired();
+				}
 			}
 		},
-		[board, isWon, moves, startTimeMs, saveScore]
+		[board, challengeReady, isWon, startTimeMs, saveScore, markSignInRequired]
 	);
 
 	const visibleDurationMs = isWon ? elapsedMs : Math.max(0, tickMs - startTimeMs);

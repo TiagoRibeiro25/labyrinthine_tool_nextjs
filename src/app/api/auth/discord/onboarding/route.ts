@@ -1,11 +1,14 @@
 import bcrypt from "bcryptjs";
-import { sql } from "drizzle-orm";
+import { and, eq, gt, isNull, sql } from "drizzle-orm";
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { DISCORD_ONBOARDING_COOKIE } from "../../../../../constants/auth";
 import { db } from "../../../../../db";
-import { users } from "../../../../../db/schema";
+import { discordOnboardingSessions, users } from "../../../../../db/schema";
+import { withTransaction } from "../../../../../lib/db-transaction";
 import {
 	createDiscordLoginToken,
-	verifyDiscordOnboardingToken,
+	hashDiscordOnboardingSessionToken,
 } from "../../../../../lib/discord-auth";
 import {
 	discordOnboardingBodySchema,
@@ -22,28 +25,54 @@ function isUniqueViolation(error: unknown) {
 	);
 }
 
-export async function GET(req: Request) {
+function clearOnboardingCookie(response: NextResponse) {
+	response.cookies.set({
+		name: DISCORD_ONBOARDING_COOKIE,
+		value: "",
+		httpOnly: true,
+		secure: process.env.NODE_ENV === "production",
+		sameSite: "lax",
+		path: "/",
+		maxAge: 0,
+		expires: new Date(0),
+	});
+	return response;
+}
+
+async function getOnboardingSession() {
+	const cookieStore = await cookies();
+	const token = cookieStore.get(DISCORD_ONBOARDING_COOKIE)?.value?.trim();
+	if (!token) {
+		return null;
+	}
+
+	const tokenHash = hashDiscordOnboardingSessionToken(token);
+	const rows = await db
+		.select({
+			id: discordOnboardingSessions.id,
+			tokenHash: discordOnboardingSessions.tokenHash,
+			discordId: discordOnboardingSessions.discordId,
+			preferredAccountUsername: discordOnboardingSessions.preferredAccountUsername,
+			discordDisplayName: discordOnboardingSessions.discordDisplayName,
+			discordAvatarUrl: discordOnboardingSessions.discordAvatarUrl,
+		})
+		.from(discordOnboardingSessions)
+		.where(
+			and(
+				eq(discordOnboardingSessions.tokenHash, tokenHash),
+				isNull(discordOnboardingSessions.usedAt),
+				gt(discordOnboardingSessions.expiresAt, new Date())
+			)
+		)
+		.limit(1);
+
+	return rows[0] ?? null;
+}
+
+export async function GET() {
 	try {
-		const url = new URL(req.url);
-		const token = url.searchParams.get("token")?.trim();
-
-		if (!token) {
-			return NextResponse.json(
-				{ message: "Discord onboarding token is required." },
-				{ status: 400 }
-			);
-		}
-
-		const secret = process.env.NEXTAUTH_SECRET;
-		if (!secret) {
-			return NextResponse.json(
-				{ message: "Server auth secret is not configured." },
-				{ status: 500 }
-			);
-		}
-
-		const payload = verifyDiscordOnboardingToken(token, secret);
-		if (!payload) {
+		const session = await getOnboardingSession();
+		if (!session) {
 			return NextResponse.json(
 				{ message: "Discord onboarding session is invalid or expired." },
 				{ status: 400 }
@@ -51,9 +80,9 @@ export async function GET(req: Request) {
 		}
 
 		return NextResponse.json({
-			discordDisplayName: payload.discordDisplayName,
-			preferredAccountUsername: payload.preferredAccountUsername,
-			discordAvatarUrl: payload.discordAvatarUrl,
+			discordDisplayName: session.discordDisplayName,
+			preferredAccountUsername: session.preferredAccountUsername,
+			discordAvatarUrl: session.discordAvatarUrl,
 		});
 	} catch (error) {
 		console.error("Discord onboarding GET failed:", error);
@@ -63,6 +92,10 @@ export async function GET(req: Request) {
 		);
 	}
 }
+
+type OnboardingOutcome =
+	| { kind: "existing"; loginToken: string }
+	| { kind: "created"; loginToken: string; id: string; username: string };
 
 export async function POST(req: Request) {
 	try {
@@ -89,38 +122,17 @@ export async function POST(req: Request) {
 			);
 		}
 
-		const onboardingPayload = verifyDiscordOnboardingToken(parsed.data.token, secret);
-		if (!onboardingPayload) {
+		const onboardingSession = await getOnboardingSession();
+		if (!onboardingSession) {
 			return NextResponse.json(
 				{ message: "Discord onboarding session is invalid or expired." },
 				{ status: 400 }
 			);
 		}
 
-		const existingDiscordUserResult = await db
-			.select({ id: users.id, username: users.username })
-			.from(users)
-			.where(sql`${users.discordId} = ${onboardingPayload.discordId}`)
-			.limit(1);
-
-		const existingDiscordUser = existingDiscordUserResult[0];
-		if (existingDiscordUser) {
-			const loginToken = createDiscordLoginToken(
-				{ userId: existingDiscordUser.id },
-				secret
-			);
-
-			return NextResponse.json(
-				{
-					message: "Discord account already linked. Signing in.",
-					loginToken,
-				},
-				{ status: 200 }
-			);
-		}
-
 		const chosenUsernameRaw =
-			parsed.data.username?.trim() || onboardingPayload.preferredAccountUsername.trim();
+			parsed.data.username?.trim() ||
+			onboardingSession.preferredAccountUsername.trim();
 
 		const usernameParse = usernameSchema.safeParse(chosenUsernameRaw);
 		if (!usernameParse.success) {
@@ -131,47 +143,79 @@ export async function POST(req: Request) {
 		}
 
 		const chosenUsername = usernameParse.data;
-
-		const existingUsernameResult = await db
-			.select({ id: users.id })
-			.from(users)
-			.where(sql`lower(${users.username}) = ${chosenUsername.toLowerCase()}`)
-			.limit(1);
-
-		if (existingUsernameResult.length > 0) {
-			return NextResponse.json(
-				{ message: "A user with this username already exists." },
-				{ status: 409 }
-			);
-		}
-
 		const generatedPassword = crypto.randomUUID();
 		const hashedPassword = await bcrypt.hash(generatedPassword, 10);
 
-		let createdUser:
-			| {
-					id: string;
-					username: string;
-			  }
-			| undefined;
-
+		let outcome: OnboardingOutcome | null = null;
 		try {
-			const inserted = await db
-				.insert(users)
-				.values({
-					username: chosenUsername,
-					password: hashedPassword,
-					profilePictureId: "1",
-					profileBannerId: "chap1",
-					createdViaDiscord: true,
-					discordId: onboardingPayload.discordId,
-					discordUsername: onboardingPayload.discordDisplayName,
-					discordAvatarUrl: onboardingPayload.discordAvatarUrl,
-					useDiscordAvatar: onboardingPayload.discordAvatarUrl !== null,
-				})
-				.returning({ id: users.id, username: users.username });
+			outcome = await withTransaction<OnboardingOutcome | null>(async (tx) => {
+				const now = new Date();
+				const claimedRows = await tx
+					.update(discordOnboardingSessions)
+					.set({ usedAt: now })
+					.where(
+						and(
+							eq(discordOnboardingSessions.id, onboardingSession.id),
+							isNull(discordOnboardingSessions.usedAt),
+							gt(discordOnboardingSessions.expiresAt, now)
+						)
+					)
+					.returning({
+						id: discordOnboardingSessions.id,
+						discordId: discordOnboardingSessions.discordId,
+						discordDisplayName: discordOnboardingSessions.discordDisplayName,
+						discordAvatarUrl: discordOnboardingSessions.discordAvatarUrl,
+					});
 
-			createdUser = inserted[0];
+				const claimed = claimedRows[0];
+				if (!claimed) {
+					return null;
+				}
+
+				const existingDiscordUserResult = await tx
+					.select({ id: users.id, username: users.username })
+					.from(users)
+					.where(sql`${users.discordId} = ${claimed.discordId}`)
+					.limit(1);
+
+				const existingDiscordUser = existingDiscordUserResult[0];
+				if (existingDiscordUser) {
+					return {
+						kind: "existing",
+						loginToken: createDiscordLoginToken(
+							{ userId: existingDiscordUser.id },
+							secret
+						),
+					};
+				}
+
+				const inserted = await tx
+					.insert(users)
+					.values({
+						username: chosenUsername,
+						password: hashedPassword,
+						profilePictureId: "1",
+						profileBannerId: "chap1",
+						createdViaDiscord: true,
+						discordId: claimed.discordId,
+						discordUsername: claimed.discordDisplayName,
+						discordAvatarUrl: claimed.discordAvatarUrl,
+						useDiscordAvatar: claimed.discordAvatarUrl !== null,
+					})
+					.returning({ id: users.id, username: users.username });
+
+				const createdUser = inserted[0];
+				if (!createdUser) {
+					throw new Error("Failed to create account.");
+				}
+
+				return {
+					kind: "created",
+					id: createdUser.id,
+					username: createdUser.username,
+					loginToken: createDiscordLoginToken({ userId: createdUser.id }, secret),
+				};
+			});
 		} catch (error) {
 			if (isUniqueViolation(error)) {
 				return NextResponse.json(
@@ -182,19 +226,33 @@ export async function POST(req: Request) {
 			throw error;
 		}
 
-		if (!createdUser) {
-			return NextResponse.json({ message: "Failed to create account." }, { status: 500 });
+		if (!outcome) {
+			return clearOnboardingCookie(
+				NextResponse.json(
+					{ message: "Discord onboarding session is invalid, expired, or already used." },
+					{ status: 400 }
+				)
+			);
 		}
 
-		const loginToken = createDiscordLoginToken({ userId: createdUser.id }, secret);
+		const response =
+			outcome.kind === "existing"
+				? NextResponse.json(
+						{
+							message: "Discord account already linked. Signing in.",
+							loginToken: outcome.loginToken,
+						},
+						{ status: 200 }
+					)
+				: NextResponse.json(
+						{
+							message: "Account created successfully.",
+							loginToken: outcome.loginToken,
+						},
+						{ status: 201 }
+					);
 
-		return NextResponse.json(
-			{
-				message: "Account created successfully.",
-				loginToken,
-			},
-			{ status: 201 }
-		);
+		return clearOnboardingCookie(response);
 	} catch (error) {
 		console.error("Discord onboarding POST failed:", error);
 		return NextResponse.json(

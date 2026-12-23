@@ -204,7 +204,7 @@ describe("cosmetics toggle route", () => {
 
 		expect(response.status).toBe(200);
 		expect(payload.unlocked).toBe(true);
-		expect(insertValues).toHaveBeenCalledWith({ userId: "u1", cosmeticId: 2 });
+		expect(insertValues).toHaveBeenCalledWith([{ userId: "u1", cosmeticId: 2 }]);
 		expect(mockedRecordActivityEvent).toHaveBeenCalledTimes(1);
 		expect(mockedCreateNotifications).toHaveBeenCalledTimes(1);
 	});

@@ -42,17 +42,23 @@ export function createCleanupRedirect(
 		redirectUrl.hash = "";
 	}
 	const response = NextResponse.redirect(redirectUrl);
+	const cookieOptions = {
+		httpOnly: true,
+		secure: process.env.NODE_ENV === "production",
+		sameSite: "lax" as const,
+		path: "/",
+		maxAge: 0,
+		expires: new Date(0),
+	};
 	response.cookies.set({
 		name: stateCookie,
 		value: "",
-		path: "/",
-		maxAge: 0,
+		...cookieOptions,
 	});
 	response.cookies.set({
 		name: returnToCookie,
 		value: "",
-		path: "/",
-		maxAge: 0,
+		...cookieOptions,
 	});
 	return response;
 }

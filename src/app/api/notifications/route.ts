@@ -31,9 +31,27 @@ export async function GET(req: Request) {
 
 		const { page, limit, unreadOnly } = parsed.data;
 
+		const notBlockedActorCondition = sql`(
+			${notifications.actorUserId} is null
+			or not exists (
+				select 1 from "user_blocks" ub
+				where (
+					ub."blocker_user_id" = ${auth.userId}
+					and ub."blocked_user_id" = ${notifications.actorUserId}
+				) or (
+					ub."blocked_user_id" = ${auth.userId}
+					and ub."blocker_user_id" = ${notifications.actorUserId}
+				)
+			)
+		)`;
+
 		const baseWhere = unreadOnly
-			? and(eq(notifications.userId, auth.userId), eq(notifications.isRead, false))
-			: eq(notifications.userId, auth.userId);
+			? and(
+					eq(notifications.userId, auth.userId),
+					eq(notifications.isRead, false),
+					notBlockedActorCondition
+				)
+			: and(eq(notifications.userId, auth.userId), notBlockedActorCondition);
 
 		const totalItemsResult = await db
 			.select({ count: sql<number>`count(*)`.mapWith(Number) })
@@ -92,7 +110,11 @@ export async function GET(req: Request) {
 			.select({ count: sql<number>`count(*)`.mapWith(Number) })
 			.from(notifications)
 			.where(
-				and(eq(notifications.userId, auth.userId), eq(notifications.isRead, false))
+				and(
+					eq(notifications.userId, auth.userId),
+					eq(notifications.isRead, false),
+					notBlockedActorCondition
+				)
 			);
 
 		return NextResponse.json(

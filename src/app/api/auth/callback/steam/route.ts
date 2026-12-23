@@ -55,6 +55,52 @@ export async function GET(req: NextRequest) {
 	}
 
 	try {
+		const params = req.nextUrl.searchParams;
+		const mode = params.get("openid.mode");
+		const ns = params.get("openid.ns");
+		const claimedId = params.get("openid.claimed_id");
+		const identity = params.get("openid.identity");
+		const returnToParam = params.get("openid.return_to");
+		const signedFields = new Set(
+			(params.get("openid.signed") ?? "")
+				.split(",")
+				.map((field) => field.trim())
+				.filter(Boolean)
+				.map((field) =>
+					field.startsWith("openid.") ? field.slice("openid.".length) : field
+				)
+		);
+		const requiredSignedFields = [
+			"claimed_id",
+			"identity",
+			"op_endpoint",
+			"response_nonce",
+			"return_to",
+			"signed",
+		];
+
+		if (
+			mode !== "id_res" ||
+			ns !== "http://specs.openid.net/auth/2.0" ||
+			!claimedId ||
+			!identity ||
+			!returnToParam ||
+			requiredSignedFields.some((field) => !signedFields.has(field))
+		) {
+			throw new Error("Steam OpenID assertion is missing required signed fields.");
+		}
+
+		const returnToUrl = new URL(returnToParam);
+		const expectedCallbackUrl = new URL("/api/auth/callback/steam", req.nextUrl.origin);
+		if (
+			returnToUrl.origin !== expectedCallbackUrl.origin ||
+			returnToUrl.pathname !== expectedCallbackUrl.pathname ||
+			returnToUrl.searchParams.get("state") !== state ||
+			returnToUrl.searchParams.has("token")
+		) {
+			throw new Error("Steam OpenID return_to URL does not match this callback.");
+		}
+
 		const validationParams = new URLSearchParams(req.nextUrl.searchParams);
 		validationParams.set("openid.mode", "check_authentication");
 
@@ -75,9 +121,7 @@ export async function GET(req: NextRequest) {
 			throw new Error("Steam OpenID assertion is invalid.");
 		}
 
-		const steamId = getSteamIdFromClaimedId(
-			req.nextUrl.searchParams.get("openid.claimed_id")
-		);
+		const steamId = getSteamIdFromClaimedId(claimedId);
 		if (!steamId) {
 			throw new Error("Steam OpenID response missing a valid Steam ID.");
 		}

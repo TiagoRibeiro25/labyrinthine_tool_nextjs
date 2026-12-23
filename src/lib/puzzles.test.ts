@@ -27,11 +27,17 @@ describe("puzzle utilities", () => {
 				{ moves: 12, durationMs: 9000 },
 				{ moves: 11, durationMs: 9500 }
 			)
-		).toBe(true);
+		).toBe(false);
 		expect(
 			isBetterPuzzleScore(
 				{ moves: 12, durationMs: 9000 },
 				{ moves: 12, durationMs: 8500 }
+			)
+		).toBe(true);
+		expect(
+			isBetterPuzzleScore(
+				{ moves: 12, durationMs: 9000 },
+				{ moves: 11, durationMs: 9000 }
 			)
 		).toBe(true);
 		expect(
@@ -45,7 +51,7 @@ describe("puzzle utilities", () => {
 				{ moves: 12, durationMs: 9000 },
 				{ moves: 13, durationMs: 8000 }
 			)
-		).toBe(false);
+		).toBe(true);
 	});
 
 	it("returns current timestamp from Date.now", () => {

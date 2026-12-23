@@ -2,8 +2,8 @@
 
 import { signIn } from "next-auth/react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { useApi } from "../../../hooks/useApi";
 
 interface OnboardingPreviewResponse {
@@ -19,8 +19,6 @@ interface OnboardingCompleteResponse {
 
 export default function DiscordSignUpPage() {
 	const router = useRouter();
-	const searchParams = useSearchParams();
-	const token = useMemo(() => searchParams.get("token")?.trim() || "", [searchParams]);
 
 	const [isLoadingPreview, setIsLoadingPreview] = useState<boolean>(true);
 	const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -35,23 +33,14 @@ export default function DiscordSignUpPage() {
 		let cancelled = false;
 
 		const loadPreview = async () => {
-			if (!token) {
-				setError("Discord onboarding session is missing.");
-				setIsLoadingPreview(false);
-				return;
-			}
-
 			setIsLoadingPreview(true);
 			setError("");
 
 			try {
-				const data = (await execute(
-					`/api/auth/discord/onboarding?token=${encodeURIComponent(token)}`,
-					{
-						method: "GET",
-						cache: "no-store",
-					}
-				)) as OnboardingPreviewResponse | null;
+				const data = (await execute("/api/auth/discord/onboarding", {
+					method: "GET",
+					cache: "no-store",
+				})) as OnboardingPreviewResponse | null;
 
 				if (!cancelled && data) {
 					setDiscordDisplayName(data.discordDisplayName);
@@ -78,14 +67,9 @@ export default function DiscordSignUpPage() {
 		return () => {
 			cancelled = true;
 		};
-	}, [token, execute]);
+	}, [execute]);
 
 	const completeSignup = async (username?: string) => {
-		if (!token) {
-			setError("Discord onboarding session is missing.");
-			return;
-		}
-
 		setIsSubmitting(true);
 		setError("");
 
@@ -93,7 +77,6 @@ export default function DiscordSignUpPage() {
 			const data = (await execute("/api/auth/discord/onboarding", {
 				method: "POST",
 				body: JSON.stringify({
-					token,
 					...(username ? { username } : {}),
 				}),
 			})) as OnboardingCompleteResponse | null;

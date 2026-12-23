@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
 	SLIDER_PUZZLE_ANIMATION_DURATION_MS,
 	SLIDER_PUZZLE_GRID_SIZE,
@@ -11,6 +13,7 @@ import {
 	isAdjacent,
 	shufflePuzzle,
 } from "../lib/sliderPuzzle";
+import { usePuzzleChallenge } from "./usePuzzleChallenge";
 import { usePuzzleScore } from "./usePuzzleScore";
 
 export function useSliderPuzzle() {
@@ -22,8 +25,19 @@ export function useSliderPuzzle() {
 	const [elapsedMs, setElapsedMs] = useState<number>(0);
 	const [tickMs, setTickMs] = useState<number>(() => currentTimeMs());
 	const [animatingTiles, setAnimatingTiles] = useState<Set<number>>(new Set());
-	const { bestScore, signedIn, saveState, loadBestScore, saveScore, resetSaveState } =
-		usePuzzleScore(PUZZLE_TYPES.SLIDER_PUZZLE);
+	const challengeIdRef = useRef<string | null>(null);
+	const movesRef = useRef<number[]>([]);
+	const requestIdRef = useRef<number>(0);
+	const { createChallenge } = usePuzzleChallenge<number[]>(PUZZLE_TYPES.SLIDER_PUZZLE);
+	const {
+		bestScore,
+		signedIn,
+		saveState,
+		loadBestScore,
+		saveScore,
+		markSignInRequired,
+		resetSaveState,
+	} = usePuzzleScore(PUZZLE_TYPES.SLIDER_PUZZLE);
 
 	const checkSolvedCallback = useCallback(
 		(currentTiles: number[]) => checkSolved(currentTiles),
@@ -36,7 +50,10 @@ export function useSliderPuzzle() {
 			loadBestScore().catch(() => {});
 		});
 
-		return () => window.cancelAnimationFrame(frameId);
+		return () => {
+			window.cancelAnimationFrame(frameId);
+			requestIdRef.current += 1;
+		};
 	}, [loadBestScore]);
 
 	// Update timer tick
@@ -55,15 +72,56 @@ export function useSliderPuzzle() {
 	}, [isPlaying]);
 
 	const handleShuffle = useCallback(() => {
-		const newTiles = shufflePuzzle();
-		setTiles(newTiles);
+		requestIdRef.current += 1;
+		const requestId = requestIdRef.current;
+
+		challengeIdRef.current = null;
+		movesRef.current = [];
 		setMoves(0);
 		setIsSolved(false);
-		setIsPlaying(true);
-		setStartTimeMs(currentTimeMs());
+		setIsPlaying(false);
 		setElapsedMs(0);
 		resetSaveState();
-	}, [resetSaveState]);
+
+		void (async () => {
+			let nextTiles: number[] | null = null;
+			let nextStartedAt: number | null = null;
+
+			try {
+				const challenge = await createChallenge();
+				if (requestIdRef.current !== requestId) {
+					return;
+				}
+
+				if (challenge) {
+					challengeIdRef.current = challenge.challengeId;
+					nextTiles = challenge.state;
+					const parsedStart = Date.parse(challenge.startedAt);
+					nextStartedAt = Number.isFinite(parsedStart) ? parsedStart : currentTimeMs();
+				}
+			} catch {
+				if (requestIdRef.current !== requestId) {
+					return;
+				}
+			}
+
+			if (nextTiles === null) {
+				// Guest mode or challenge failure: play locally without saving.
+				challengeIdRef.current = null;
+				let shuffled = shufflePuzzle();
+				for (let attempt = 0; attempt < 5 && checkSolved(shuffled); attempt += 1) {
+					shuffled = shufflePuzzle();
+				}
+				nextTiles = shuffled;
+				nextStartedAt = currentTimeMs();
+			}
+
+			setTiles(nextTiles);
+			setStartTimeMs(nextStartedAt);
+			setTickMs(currentTimeMs());
+			setIsPlaying(true);
+		})();
+	}, [createChallenge, resetSaveState]);
 
 	const handleTileClick = useCallback(
 		(index: number) => {
@@ -79,21 +137,38 @@ export function useSliderPuzzle() {
 
 			// Add animation state for visual feedback
 			setAnimatingTiles(new Set([index, emptyIndex]));
-			setTimeout(() => setAnimatingTiles(new Set()), SLIDER_PUZZLE_ANIMATION_DURATION_MS);
+			window.setTimeout(
+				() => setAnimatingTiles(new Set()),
+				SLIDER_PUZZLE_ANIMATION_DURATION_MS
+			);
 
+			const nextMoves = [...movesRef.current, index];
+			movesRef.current = nextMoves;
 			setTiles(newTiles);
-			setMoves((m) => m + 1);
+			setMoves(nextMoves.length);
 
 			if (checkSolvedCallback(newTiles)) {
-				const finalMoves = moves + 1;
 				const duration = startTimeMs ? currentTimeMs() - startTimeMs : 0;
 				setIsSolved(true);
 				setIsPlaying(false);
 				setElapsedMs(duration);
-				saveScore(finalMoves, duration).catch(() => {});
+				const challengeId = challengeIdRef.current;
+				if (challengeId) {
+					saveScore(challengeId, nextMoves, duration).catch(() => {});
+				} else {
+					markSignInRequired();
+				}
 			}
 		},
-		[tiles, isPlaying, isSolved, moves, startTimeMs, checkSolvedCallback, saveScore]
+		[
+			tiles,
+			isPlaying,
+			isSolved,
+			startTimeMs,
+			checkSolvedCallback,
+			saveScore,
+			markSignInRequired,
+		]
 	);
 
 	// Keyboard controls

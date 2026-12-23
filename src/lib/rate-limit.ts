@@ -20,7 +20,12 @@ export interface RateLimitResult {
 
 declare global {
 	var __labyrinthineRateLimitStore: Map<string, RateLimitBucket> | undefined;
+	var __labyrinthineRateLimitLastPruneAt: number | undefined;
 }
+
+const MAX_STORE_SIZE = 10_000;
+const PRUNE_INTERVAL_MS = 30_000;
+const PRUNE_SIZE_THRESHOLD = 256;
 
 function getStore() {
 	if (!globalThis.__labyrinthineRateLimitStore) {
@@ -29,9 +34,44 @@ function getStore() {
 	return globalThis.__labyrinthineRateLimitStore;
 }
 
+function pruneExpired(store: Map<string, RateLimitBucket>, now: number): number {
+	let removed = 0;
+
+	for (const [key, bucket] of store.entries()) {
+		if (now >= bucket.resetAt) {
+			store.delete(key);
+			removed += 1;
+		}
+	}
+
+	return removed;
+}
+
+function maybePruneStore(store: Map<string, RateLimitBucket>, now: number): void {
+	const lastPruneAt = globalThis.__labyrinthineRateLimitLastPruneAt ?? 0;
+	const shouldPruneByTime = now - lastPruneAt >= PRUNE_INTERVAL_MS;
+	const shouldPruneBySize = store.size >= PRUNE_SIZE_THRESHOLD;
+
+	if (shouldPruneByTime || shouldPruneBySize) {
+		pruneExpired(store, now);
+		globalThis.__labyrinthineRateLimitLastPruneAt = now;
+	}
+}
+
+function evictOldestEntries(store: Map<string, RateLimitBucket>, targetSize: number) {
+	while (store.size > targetSize) {
+		const oldestKey = store.keys().next().value as string | undefined;
+		if (!oldestKey) break;
+		store.delete(oldestKey);
+	}
+}
+
 /**
  * In-memory, process-local rate limiter.
  * Suitable for single-instance deployments or development.
+ *
+ * Expired entries are pruned automatically (amortized) and the store is
+ * bounded so high-cardinality keys cannot grow memory without limit.
  */
 export function rateLimit(options: RateLimitOptions): RateLimitResult {
 	const { key, limit, windowMs, now = Date.now() } = options;
@@ -47,9 +87,18 @@ export function rateLimit(options: RateLimitOptions): RateLimitResult {
 	}
 
 	const store = getStore();
+	maybePruneStore(store, now);
+
 	const existing = store.get(key);
 
 	if (!existing || now >= existing.resetAt) {
+		if (!existing && store.size >= MAX_STORE_SIZE) {
+			pruneExpired(store, now);
+			if (store.size >= MAX_STORE_SIZE) {
+				evictOldestEntries(store, MAX_STORE_SIZE - 1);
+			}
+		}
+
 		const resetAt = now + windowMs;
 		store.set(key, { count: 1, resetAt });
 
@@ -83,15 +132,8 @@ export function rateLimit(options: RateLimitOptions): RateLimitResult {
  */
 export function clearExpiredRateLimits(now = Date.now()): number {
 	const store = getStore();
-	let removed = 0;
-
-	for (const [key, bucket] of store.entries()) {
-		if (now >= bucket.resetAt) {
-			store.delete(key);
-			removed += 1;
-		}
-	}
-
+	const removed = pruneExpired(store, now);
+	globalThis.__labyrinthineRateLimitLastPruneAt = now;
 	return removed;
 }
 

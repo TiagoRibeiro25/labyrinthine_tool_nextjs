@@ -15,5 +15,9 @@ export const PUZZLE_LABELS: Record<PuzzleType, string> = {
 };
 
 export const PUZZLE_SCORE_API_PATH = "/api/puzzles/scores";
+export const PUZZLE_CHALLENGE_API_PATH = "/api/puzzles/challenge";
+
+export const PUZZLE_CHALLENGE_TTL_MS = 24 * 60 * 60 * 1000;
+export const PUZZLE_MIN_DURATION_MS = 750;
 
 export const PUZZLE_TIMER_TICK_MS = 250;

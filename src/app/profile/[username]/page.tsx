@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, or } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { getServerSession } from "next-auth";
 import Image from "next/image";
 import Link from "next/link";
@@ -26,6 +26,7 @@ import {
 } from "../../../db/schema";
 import { authOptions } from "../../../lib/auth";
 import { getUserAvatarUrl } from "../../../lib/avatar";
+import { hasBlockedUser } from "../../../lib/blocks";
 import { allCosmetics, categories, getCosmeticById } from "../../../lib/cosmetics";
 import { buildProfileAchievements } from "../../../lib/profile-achievements";
 import { normalizeProfileCommentVisibility } from "../../../lib/profile-comments";
@@ -45,14 +46,10 @@ export default async function ProfilePage({ params }: ProfilePageProps) {
 	};
 
 	const { username } = await params;
-	const session = await getServerSession(authOptions);
-
-	// Fetch the target profile user
-	const targetUserResult = await db
-		.select()
-		.from(users)
-		.where(eq(users.username, username))
-		.limit(1);
+	const [session, targetUserResult] = await Promise.all([
+		getServerSession(authOptions),
+		db.select().from(users).where(eq(users.username, username)).limit(1),
+	]);
 
 	const targetUser = targetUserResult[0];
 
@@ -80,45 +77,28 @@ export default async function ProfilePage({ params }: ProfilePageProps) {
 		? getCosmeticById(targetUser.favoriteCosmeticId)
 		: null;
 
-	// Determine Friend Status if viewing someone else's profile
-	let friendStatus: "none" | "pending_sent" | "pending_received" | "friends" = "none";
-	let activeRequestId: string | null = null;
-
-	if (currentUserId && !isOwnProfile) {
-		const existingRequestResult = await db
-			.select()
-			.from(friendRequests)
-			.where(
-				or(
-					and(
-						eq(friendRequests.senderId, currentUserId),
-						eq(friendRequests.receiverId, targetUser.id)
-					),
-					and(
-						eq(friendRequests.senderId, targetUser.id),
-						eq(friendRequests.receiverId, currentUserId)
+	const friendRequestPromise =
+		currentUserId && !isOwnProfile
+			? db
+					.select()
+					.from(friendRequests)
+					.where(
+						or(
+							and(
+								eq(friendRequests.senderId, currentUserId),
+								eq(friendRequests.receiverId, targetUser.id)
+							),
+							and(
+								eq(friendRequests.senderId, targetUser.id),
+								eq(friendRequests.receiverId, currentUserId)
+							)
+						)
 					)
-				)
-			)
-			.limit(1);
+					.limit(1)
+			: Promise.resolve([]);
 
-		const request = existingRequestResult[0];
-
-		if (request) {
-			activeRequestId = request.id;
-			if (request.status === "accepted") {
-				friendStatus = "friends";
-			} else if (request.senderId === currentUserId) {
-				friendStatus = "pending_sent";
-			} else {
-				friendStatus = "pending_received";
-			}
-		}
-	}
-
-	// Get Friends Count
-	const friendsResult = await db
-		.select({ id: friendRequests.id })
+	const friendsCountPromise = db
+		.select({ count: sql<number>`count(*)`.mapWith(Number) })
 		.from(friendRequests)
 		.where(
 			and(
@@ -129,39 +109,100 @@ export default async function ProfilePage({ params }: ProfilePageProps) {
 				eq(friendRequests.status, "accepted")
 			)
 		);
-	const friendsCount = friendsResult.length;
 
-	// Get Unlocked Cosmetics Count
-	const unlockedCosmeticsResult = await db
-		.select({ id: userCosmetics.id, cosmeticId: userCosmetics.cosmeticId })
+	const unlockedCosmeticsPromise = db
+		.select({ cosmeticId: userCosmetics.cosmeticId })
 		.from(userCosmetics)
 		.where(eq(userCosmetics.userId, targetUser.id));
-	const unlockedCount = unlockedCosmeticsResult.length;
 
-	const [lightsOutBestResult, sliderPuzzleBestResult] = await Promise.all([
-		db
-			.select({ durationMs: puzzleScores.durationMs, moves: puzzleScores.moves })
-			.from(puzzleScores)
-			.where(
-				and(
-					eq(puzzleScores.userId, targetUser.id),
-					eq(puzzleScores.puzzleType, "lights-out")
-				)
+	const lightsOutBestPromise = db
+		.select({ durationMs: puzzleScores.durationMs, moves: puzzleScores.moves })
+		.from(puzzleScores)
+		.where(
+			and(
+				eq(puzzleScores.userId, targetUser.id),
+				eq(puzzleScores.puzzleType, "lights-out")
 			)
-			.orderBy(asc(puzzleScores.durationMs), asc(puzzleScores.moves))
-			.limit(1),
-		db
-			.select({ durationMs: puzzleScores.durationMs, moves: puzzleScores.moves })
-			.from(puzzleScores)
-			.where(
-				and(
-					eq(puzzleScores.userId, targetUser.id),
-					eq(puzzleScores.puzzleType, "slider-puzzle")
-				)
+		)
+		.orderBy(asc(puzzleScores.durationMs), asc(puzzleScores.moves))
+		.limit(1);
+
+	const sliderPuzzleBestPromise = db
+		.select({ durationMs: puzzleScores.durationMs, moves: puzzleScores.moves })
+		.from(puzzleScores)
+		.where(
+			and(
+				eq(puzzleScores.userId, targetUser.id),
+				eq(puzzleScores.puzzleType, "slider-puzzle")
 			)
-			.orderBy(asc(puzzleScores.durationMs), asc(puzzleScores.moves))
-			.limit(1),
+		)
+		.orderBy(asc(puzzleScores.durationMs), asc(puzzleScores.moves))
+		.limit(1);
+
+	const rawCommentHistoryPromise = db
+		.select({
+			id: profileComments.id,
+			content: profileComments.content,
+			createdAt: profileComments.createdAt,
+			profileUserId: profileComments.profileUserId,
+		})
+		.from(profileComments)
+		.where(
+			and(
+				eq(profileComments.authorUserId, targetUser.id),
+				eq(profileComments.isHidden, false)
+			)
+		)
+		.orderBy(desc(profileComments.createdAt))
+		.limit(5);
+
+	const blockedByMePromise =
+		currentUserId && !isOwnProfile
+			? hasBlockedUser(currentUserId, targetUser.id)
+			: Promise.resolve(false);
+	const blockedByTargetPromise =
+		currentUserId && !isOwnProfile
+			? hasBlockedUser(targetUser.id, currentUserId)
+			: Promise.resolve(false);
+
+	const [
+		existingRequestResult,
+		friendsCountResult,
+		unlockedCosmeticsResult,
+		lightsOutBestResult,
+		sliderPuzzleBestResult,
+		rawCommentHistory,
+		blockedByMe,
+		blockedByTarget,
+	] = await Promise.all([
+		friendRequestPromise,
+		friendsCountPromise,
+		unlockedCosmeticsPromise,
+		lightsOutBestPromise,
+		sliderPuzzleBestPromise,
+		rawCommentHistoryPromise,
+		blockedByMePromise,
+		blockedByTargetPromise,
 	]);
+
+	// Determine Friend Status if viewing someone else's profile
+	let friendStatus: "none" | "pending_sent" | "pending_received" | "friends" = "none";
+	let activeRequestId: string | null = null;
+
+	const request = existingRequestResult[0];
+	if (request) {
+		activeRequestId = request.id;
+		if (request.status === "accepted") {
+			friendStatus = "friends";
+		} else if (request.senderId === currentUserId) {
+			friendStatus = "pending_sent";
+		} else {
+			friendStatus = "pending_received";
+		}
+	}
+
+	const friendsCount = friendsCountResult[0]?.count ?? 0;
+	const unlockedCount = targetUser.cosmeticsCount;
 
 	const lightsOutBest = lightsOutBestResult[0] ?? null;
 	const sliderPuzzleBest = sliderPuzzleBestResult[0] ?? null;
@@ -185,23 +226,6 @@ export default async function ProfilePage({ params }: ProfilePageProps) {
 		favoriteCosmeticId: targetUser.favoriteCosmeticId,
 		formatDuration,
 	});
-
-	const rawCommentHistory = await db
-		.select({
-			id: profileComments.id,
-			content: profileComments.content,
-			createdAt: profileComments.createdAt,
-			profileUserId: profileComments.profileUserId,
-		})
-		.from(profileComments)
-		.where(
-			and(
-				eq(profileComments.authorUserId, targetUser.id),
-				eq(profileComments.isHidden, false)
-			)
-		)
-		.orderBy(desc(profileComments.createdAt))
-		.limit(5);
 
 	const historyProfileIds = Array.from(
 		new Set(rawCommentHistory.map((item) => item.profileUserId))
@@ -456,6 +480,8 @@ export default async function ProfilePage({ params }: ProfilePageProps) {
 													targetUsername={targetUser.username}
 													initialStatus={friendStatus}
 													initialRequestId={activeRequestId}
+													initialIsBlocked={blockedByMe}
+													isBlockedByTarget={blockedByTarget}
 												/>
 												{friendStatus === "friends" && (
 													<Link

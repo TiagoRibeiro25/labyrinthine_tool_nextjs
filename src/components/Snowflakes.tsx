@@ -2,13 +2,15 @@
 
 import React from "react";
 import Snowfall from "react-snowfall";
+import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
 
 // This component renders falling snowflakes during December ONLY
 const Snowflakes: React.FC = (): React.JSX.Element | null => {
+	const prefersReducedMotion = usePrefersReducedMotion();
 	const now = new Date();
 	const isDecember = now.getMonth() === 11; // 0 = Jan, 11 = Dec
 
-	if (!isDecember) {
+	if (!isDecember || prefersReducedMotion) {
 		return null;
 	}
 

@@ -56,17 +56,37 @@ function parseTopics(req: Request): RealtimeTopicSet {
 async function getNotificationsSnapshot(
 	userId: string
 ): Promise<RealtimeNotificationsSnapshot> {
+	const notBlockedActorCondition = sql`(
+		${notifications.actorUserId} is null
+		or not exists (
+			select 1 from "user_blocks" ub
+			where (
+				ub."blocker_user_id" = ${userId}
+				and ub."blocked_user_id" = ${notifications.actorUserId}
+			) or (
+				ub."blocked_user_id" = ${userId}
+				and ub."blocker_user_id" = ${notifications.actorUserId}
+			)
+		)
+	)`;
+
 	const latestRows = await db
 		.select({ id: notifications.id })
 		.from(notifications)
-		.where(eq(notifications.userId, userId))
+		.where(and(eq(notifications.userId, userId), notBlockedActorCondition))
 		.orderBy(desc(notifications.createdAt))
 		.limit(1);
 
 	const unreadResult = await db
 		.select({ count: sql<number>`count(*)`.mapWith(Number) })
 		.from(notifications)
-		.where(and(eq(notifications.userId, userId), eq(notifications.isRead, false)));
+		.where(
+			and(
+				eq(notifications.userId, userId),
+				eq(notifications.isRead, false),
+				notBlockedActorCondition
+			)
+		);
 
 	const latestNotificationId = latestRows[0]?.id ?? null;
 	const unreadCount = unreadResult[0]?.count ?? 0;

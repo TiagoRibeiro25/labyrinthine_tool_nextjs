@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+	blockActionSchema,
+	cosmeticsToggleBodySchema,
 	friendsActionSchema,
 	notificationsMarkReadBodySchema,
 	profileUpdateSchema,
 	puzzleLeaderboardQuerySchema,
 	puzzleScoreBodySchema,
 	registerBodySchema,
+	uuidSchema,
 } from "./validation";
 
 describe("validation schemas", () => {
@@ -51,27 +54,67 @@ describe("validation schemas", () => {
 	});
 
 	it("validates puzzle score payload constraints", () => {
+		const challengeId = "11111111-1111-4111-8111-111111111111";
 		expect(
 			puzzleScoreBodySchema.safeParse({
 				puzzleType: "lights-out",
-				moves: 20,
-				durationMs: 35_000,
+				challengeId,
+				moves: [0, 5, 12],
 			}).success
 		).toBe(true);
 		expect(
 			puzzleScoreBodySchema.safeParse({
 				puzzleType: "lights-out",
-				moves: 0,
-				durationMs: 35_000,
+				challengeId,
+				moves: [],
 			}).success
 		).toBe(false);
 		expect(
 			puzzleScoreBodySchema.safeParse({
 				puzzleType: "unknown",
-				moves: 10,
-				durationMs: 10_000,
+				challengeId,
+				moves: [1],
 			}).success
 		).toBe(false);
+		expect(
+			puzzleScoreBodySchema.safeParse({
+				puzzleType: "slider-puzzle",
+				challengeId: "not-a-uuid",
+				moves: [1],
+			}).success
+		).toBe(false);
+	});
+
+	it("bounds and dedupes cosmetic batches", () => {
+		expect(
+			cosmeticsToggleBodySchema.safeParse({ cosmeticIds: [1, 2, 3], action: "unlock" })
+				.success
+		).toBe(true);
+		expect(
+			cosmeticsToggleBodySchema.safeParse({ cosmeticIds: [1, 1], action: "unlock" }).success
+		).toBe(false);
+		expect(
+			cosmeticsToggleBodySchema.safeParse({
+				cosmeticIds: Array.from({ length: 501 }, (_, index) => index + 1),
+				action: "unlock",
+			}).success
+		).toBe(false);
+			expect(
+				cosmeticsToggleBodySchema.safeParse({ unlockIds: [1], lockIds: [1] }).success
+			).toBe(false);
+	});
+
+	it("validates block actions and UUIDs", () => {
+		expect(blockActionSchema.safeParse({ action: "block", username: "player_1" }).success).toBe(
+			true
+		);
+		expect(blockActionSchema.safeParse({ action: "ignore", username: "player_1" }).success).toBe(
+			false
+		);
+		expect(uuidSchema.safeParse("11111111-1111-4111-8111-111111111111").success).toBe(
+			true
+		);
+		expect(uuidSchema.safeParse("nope").success).toBe(false);
 	});
 
 	it("applies defaults and constraints for puzzle leaderboard query", () => {

@@ -5,6 +5,7 @@ import {
 	CLICK_SPARK_DISABLED_STORAGE_KEY,
 	CLICK_SPARK_PREFERENCE_CHANGED_EVENT,
 } from "../constants/ui";
+import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
 import ClickSpark from "./ClickSpark";
 
 interface OptionalClickSparkProps {
@@ -45,8 +46,9 @@ export default function OptionalClickSpark({ children }: OptionalClickSparkProps
 		readClickSparkDisabledPreference,
 		() => false
 	);
+	const prefersReducedMotion = usePrefersReducedMotion();
 
-	if (isClickSparkDisabled) {
+	if (isClickSparkDisabled || prefersReducedMotion) {
 		return <>{children}</>;
 	}
 

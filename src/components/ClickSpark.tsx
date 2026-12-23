@@ -7,6 +7,7 @@ import {
 	useEffect,
 	useRef,
 } from "react";
+import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
 
 type Easing = "ease-in" | "ease-out" | "ease-in-out" | "linear";
 
@@ -40,6 +41,9 @@ const ClickSpark = ({
 }: ClickSparkProps) => {
 	const canvasRef = useRef<HTMLCanvasElement | null>(null);
 	const sparksRef = useRef<Spark[]>([]);
+	const animationFrameRef = useRef<number | null>(null);
+	const startDrawingRef = useRef<() => void>(() => {});
+	const prefersReducedMotion = usePrefersReducedMotion();
 
 	useEffect(() => {
 		const canvas = canvasRef.current;
@@ -102,6 +106,10 @@ const ClickSpark = ({
 	);
 
 	useEffect(() => {
+		if (prefersReducedMotion) {
+			return;
+		}
+
 		const canvas = canvasRef.current;
 		if (!canvas) {
 			return;
@@ -112,9 +120,15 @@ const ClickSpark = ({
 			return;
 		}
 
-		let animationId = 0;
+		let cancelled = false;
 
 		const draw = (timestamp: number) => {
+			if (cancelled) {
+				return;
+			}
+
+			animationFrameRef.current = null;
+
 			const cssWidth = canvas.clientWidth || window.innerWidth;
 			const dpr = cssWidth > 0 ? canvas.width / cssWidth : 1;
 
@@ -128,7 +142,7 @@ const ClickSpark = ({
 					return false;
 				}
 
-				const progress = elapsed / duration;
+				const progress = Math.max(0, elapsed / duration);
 				const eased = easeFunc(progress);
 
 				const distance = eased * sparkRadius * extraScale;
@@ -149,17 +163,48 @@ const ClickSpark = ({
 				return true;
 			});
 
-			animationId = requestAnimationFrame(draw);
+			if (sparksRef.current.length > 0 && !cancelled) {
+				animationFrameRef.current = requestAnimationFrame(draw);
+			}
 		};
 
-		animationId = requestAnimationFrame(draw);
+		const requestDraw = () => {
+			if (cancelled || animationFrameRef.current !== null) {
+				return;
+			}
+
+			animationFrameRef.current = requestAnimationFrame(draw);
+		};
+
+		startDrawingRef.current = requestDraw;
+
+		if (sparksRef.current.length > 0) {
+			requestDraw();
+		}
 
 		return () => {
-			cancelAnimationFrame(animationId);
+			cancelled = true;
+			if (animationFrameRef.current !== null) {
+				cancelAnimationFrame(animationFrameRef.current);
+				animationFrameRef.current = null;
+			}
+			startDrawingRef.current = () => {};
 		};
-	}, [duration, easeFunc, extraScale, sparkColor, sparkRadius, sparkSize]);
+	}, [
+		duration,
+		easeFunc,
+		extraScale,
+		prefersReducedMotion,
+		sparkColor,
+		sparkRadius,
+		sparkSize,
+	]);
 
 	const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+		if (prefersReducedMotion) {
+			return;
+		}
+
 		const canvas = canvasRef.current;
 		if (!canvas) {
 			return;
@@ -178,6 +223,7 @@ const ClickSpark = ({
 		}));
 
 		sparksRef.current.push(...newSparks);
+		startDrawingRef.current();
 	};
 
 	return (

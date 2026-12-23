@@ -1,13 +1,16 @@
 import bcrypt from "bcryptjs";
 import { eq } from "drizzle-orm";
+import { cookies } from "next/headers";
 import { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import DiscordProvider from "next-auth/providers/discord";
+import { DISCORD_ONBOARDING_COOKIE } from "../constants/auth";
 import { db } from "../db";
-import { users } from "../db/schema";
+import { discordOnboardingSessions, users } from "../db/schema";
 import {
-	createDiscordOnboardingToken,
 	extractDiscordProfileData,
+	generateDiscordOnboardingSessionToken,
+	hashDiscordOnboardingSessionToken,
 	verifyDiscordLoginToken,
 } from "./discord-auth";
 import { rateLimit } from "./rate-limit";
@@ -170,17 +173,30 @@ export const authOptions: NextAuthOptions = {
 					return true;
 				}
 
-				const onboardingToken = createDiscordOnboardingToken(
-					{
-						discordId: discordData.discordId,
-						preferredAccountUsername: discordData.preferredAccountUsername,
-						discordDisplayName: discordData.discordDisplayName,
-						discordAvatarUrl: discordData.discordAvatarUrl,
-					},
-					secret
-				);
+				const sessionToken = generateDiscordOnboardingSessionToken();
+				const expiresInSeconds = 10 * 60;
 
-				return `/signup/discord?token=${encodeURIComponent(onboardingToken)}`;
+				await db.insert(discordOnboardingSessions).values({
+					tokenHash: hashDiscordOnboardingSessionToken(sessionToken),
+					discordId: discordData.discordId,
+					preferredAccountUsername: discordData.preferredAccountUsername,
+					discordDisplayName: discordData.discordDisplayName,
+					discordAvatarUrl: discordData.discordAvatarUrl,
+					expiresAt: new Date(Date.now() + expiresInSeconds * 1000),
+				});
+
+				const cookieStore = await cookies();
+				cookieStore.set({
+					name: DISCORD_ONBOARDING_COOKIE,
+					value: sessionToken,
+					httpOnly: true,
+					secure: process.env.NODE_ENV === "production",
+					sameSite: "lax",
+					path: "/",
+					maxAge: expiresInSeconds,
+				});
+
+				return "/signup/discord";
 			} catch (error) {
 				console.error("Discord sign-in database lookup failed:", error);
 				return "/login?error=DiscordLoginUnavailable";

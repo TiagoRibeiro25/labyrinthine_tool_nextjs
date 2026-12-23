@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 import { db } from "../../../../../db";
 import { profileCommentReactions, profileComments } from "../../../../../db/schema";
 import { requireSession, parseBody } from "../../../../../lib/api-helpers";
+import { isBlockedBetweenUsers } from "../../../../../lib/blocks";
+import { withTransaction } from "../../../../../lib/db-transaction";
 import {
 	containsDisallowedCommentText,
 	normalizeCommentContent,
@@ -10,6 +12,7 @@ import {
 import { rateLimit, toRateLimitHeaders } from "../../../../../lib/rate-limit";
 import {
 	profileCommentUpdateBodySchema,
+	uuidSchema,
 } from "../../../../../lib/validation";
 
 export async function PATCH(
@@ -21,7 +24,15 @@ export async function PATCH(
 		if ("error" in auth) return auth.error;
 
 		const userId = auth.userId;
-		const { commentId } = await context.params;
+		const { commentId: rawCommentId } = await context.params;
+		const commentIdParsed = uuidSchema.safeParse(rawCommentId);
+		if (!commentIdParsed.success) {
+			return NextResponse.json(
+				{ message: "Invalid comment ID." },
+				{ status: 400 }
+			);
+		}
+		const commentId = commentIdParsed.data;
 
 		const userRateLimit = rateLimit({
 			key: `profile-comments:mutate:${userId}`,
@@ -65,6 +76,24 @@ export async function PATCH(
 
 		const isAuthor = comment.authorUserId === userId;
 		const isProfileOwner = comment.profileUserId === userId;
+
+		if (!isAuthor && !isProfileOwner) {
+			const blockedWithAuthor = await isBlockedBetweenUsers(
+				userId,
+				comment.authorUserId
+			);
+			const blockedWithOwner =
+				comment.profileUserId === userId
+					? false
+					: await isBlockedBetweenUsers(userId, comment.profileUserId);
+			if (blockedWithAuthor || blockedWithOwner) {
+				return NextResponse.json(
+					{ message: "You cannot interact with this comment." },
+					{ status: 403, headers: toRateLimitHeaders(userRateLimit) }
+				);
+			}
+		}
+
 		const { action } = parsed.data;
 
 		if (action === "edit") {
@@ -126,22 +155,31 @@ export async function PATCH(
 				);
 			}
 
-			if (comment.isPinned) {
-				await db
-					.update(profileComments)
-					.set({ isPinned: false, updatedAt: new Date() })
-					.where(eq(profileComments.id, commentId));
-			} else {
-				await db
-					.update(profileComments)
-					.set({ isPinned: false, updatedAt: new Date() })
-					.where(eq(profileComments.profileUserId, comment.profileUserId));
+			await withTransaction(async (tx) => {
+				const now = new Date();
+				if (comment.isPinned) {
+					await tx
+						.update(profileComments)
+						.set({ isPinned: false, updatedAt: now })
+						.where(eq(profileComments.id, commentId));
+					return;
+				}
 
-				await db
+				await tx
 					.update(profileComments)
-					.set({ isPinned: true, updatedAt: new Date() })
+					.set({ isPinned: false, updatedAt: now })
+					.where(
+						and(
+							eq(profileComments.profileUserId, comment.profileUserId),
+							eq(profileComments.isPinned, true)
+						)
+					);
+
+				await tx
+					.update(profileComments)
+					.set({ isPinned: true, updatedAt: now })
 					.where(eq(profileComments.id, commentId));
-			}
+			});
 
 			return NextResponse.json(
 				{ message: "Comment pin state updated." },

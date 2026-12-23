@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "crypto";
 
 interface SignedTokenEnvelope<TPayload> {
 	payload: TPayload;
@@ -13,14 +13,6 @@ export interface DiscordProfileLike {
 }
 
 export interface DiscordProfileData {
-	discordId: string;
-	preferredAccountUsername: string;
-	discordDisplayName: string;
-	discordAvatarUrl: string | null;
-}
-
-export interface DiscordOnboardingTokenPayload {
-	purpose: "discord-onboarding";
 	discordId: string;
 	preferredAccountUsername: string;
 	discordDisplayName: string;
@@ -155,44 +147,6 @@ export function extractDiscordProfileData(
 	};
 }
 
-export function createDiscordOnboardingToken(
-	payload: Omit<DiscordOnboardingTokenPayload, "purpose">,
-	secret: string,
-	expiresInSeconds = 10 * 60
-): string {
-	return createSignedToken<DiscordOnboardingTokenPayload>(
-		{
-			purpose: "discord-onboarding",
-			...payload,
-		},
-		secret,
-		expiresInSeconds
-	);
-}
-
-export function verifyDiscordOnboardingToken(
-	token: string,
-	secret: string
-): DiscordOnboardingTokenPayload | null {
-	const envelope = verifySignedToken<DiscordOnboardingTokenPayload>(token, secret);
-	if (!envelope) {
-		return null;
-	}
-
-	const payload = envelope.payload;
-	if (
-		payload.purpose !== "discord-onboarding" ||
-		typeof payload.discordId !== "string" ||
-		typeof payload.preferredAccountUsername !== "string" ||
-		typeof payload.discordDisplayName !== "string" ||
-		(payload.discordAvatarUrl !== null && typeof payload.discordAvatarUrl !== "string")
-	) {
-		return null;
-	}
-
-	return payload;
-}
-
 export function createDiscordLoginToken(
 	payload: Omit<DiscordLoginTokenPayload, "purpose">,
 	secret: string,
@@ -223,4 +177,12 @@ export function verifyDiscordLoginToken(
 	}
 
 	return payload;
+}
+
+export function generateDiscordOnboardingSessionToken(): string {
+	return randomBytes(32).toString("base64url");
+}
+
+export function hashDiscordOnboardingSessionToken(token: string): string {
+	return createHash("sha256").update(token).digest("hex");
 }

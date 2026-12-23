@@ -15,6 +15,7 @@ import { useToast } from "./useToast";
 interface SavePuzzleScoreResponse {
 	personalBest: boolean;
 	saved?: boolean;
+	score?: PuzzleScore;
 }
 
 export function usePuzzleScore(puzzleType: PuzzleType) {
@@ -45,7 +46,7 @@ export function usePuzzleScore(puzzleType: PuzzleType) {
 	}, [executeLoad, puzzleType]);
 
 	const saveScore = useCallback(
-		async (finalMoves: number, finalDurationMs: number) => {
+		async (challengeId: string, finalMoves: number[], finalDurationMs: number) => {
 			setSaveState("saving");
 
 			try {
@@ -53,8 +54,8 @@ export function usePuzzleScore(puzzleType: PuzzleType) {
 					method: "POST",
 					body: JSON.stringify({
 						puzzleType,
+						challengeId,
 						moves: finalMoves,
-						durationMs: finalDurationMs,
 					}),
 				});
 
@@ -63,16 +64,18 @@ export function usePuzzleScore(puzzleType: PuzzleType) {
 					return;
 				}
 
+				const savedScore = payload.score ?? {
+					puzzleType,
+					moves: finalMoves.length,
+					durationMs: finalDurationMs,
+				};
+
 				if (payload.personalBest) {
 					setSaveState("saved");
-					setBestScore({
-						puzzleType,
-						moves: finalMoves,
-						durationMs: finalDurationMs,
-					});
+					setBestScore(savedScore);
 					toast.success(
 						"New personal best",
-						`${getPuzzleLabel(puzzleType)} solved in ${finalMoves} moves (${formatDuration(finalDurationMs)}).`
+						`${getPuzzleLabel(puzzleType)} solved in ${savedScore.moves} moves (${formatDuration(savedScore.durationMs)}).`
 					);
 					return;
 				}
@@ -85,11 +88,21 @@ export function usePuzzleScore(puzzleType: PuzzleType) {
 					return;
 				}
 
+				if (error instanceof ApiError && error.status === 400) {
+					setSaveState("error");
+					return;
+				}
+
 				setSaveState("error");
 			}
 		},
 		[executeSave, puzzleType, toast]
 	);
+
+	const markSignInRequired = useCallback(() => {
+		setSignedIn(false);
+		setSaveState("signin");
+	}, []);
 
 	const resetSaveState = useCallback(() => {
 		setSaveState("idle");
@@ -101,6 +114,7 @@ export function usePuzzleScore(puzzleType: PuzzleType) {
 		saveState,
 		loadBestScore,
 		saveScore,
+		markSignInRequired,
 		resetSaveState,
 	};
 }

@@ -6,8 +6,21 @@ const SESSION_COOKIE_NAMES = [
 	"__Host-next-auth.session-token",
 ] as const;
 
+function requiresSecureAttribute(name: string): boolean {
+	return name.startsWith("__Secure-") || name.startsWith("__Host-");
+}
+
 export function clearAuthSessionCookies(response: NextResponse): void {
 	for (const name of SESSION_COOKIE_NAMES) {
-		response.cookies.delete(name);
+		response.cookies.set({
+			name,
+			value: "",
+			httpOnly: true,
+			sameSite: "lax",
+			path: "/",
+			secure: requiresSecureAttribute(name),
+			maxAge: 0,
+			expires: new Date(0),
+		});
 	}
 }
