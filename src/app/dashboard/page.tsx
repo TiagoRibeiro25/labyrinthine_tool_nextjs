@@ -21,7 +21,6 @@ import ContactDeveloperInfo from "@/components/ContactDeveloperInfo";
 
 export default async function DashboardPage() {
 	const session = await getValidatedServerSession();
-
 	const sessionUser = session?.user as { id?: string; name?: string | null } | undefined;
 
 	if (!session || !sessionUser?.id) {
@@ -164,7 +163,8 @@ export default async function DashboardPage() {
 								)}
 							</div>
 							<h1 className="mt-3 truncate text-3xl font-black tracking-tight text-white sm:text-5xl">
-								Welcome back, {targetUser.username}
+								Welcome back,
+								<br className="md:hidden" /> {targetUser.username}
 							</h1>
 							<p className="mt-2 text-sm text-neutral-400 sm:text-base">
 								Everything you need, in one place.
